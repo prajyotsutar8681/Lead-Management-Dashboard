@@ -14,6 +14,24 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+let dbInitialized = false;
+const ensureDBConnection = async () => {
+  if (!dbInitialized) {
+    await connectDB();
+    await seedIfEmpty();
+    dbInitialized = true;
+  }
+};
+
+app.use(async (req, res, next) => {
+  try {
+    await ensureDBConnection();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Basic root route
 app.get('/', (req, res) => {
   res.json({ message: 'Lead Management System API is running' });
@@ -51,13 +69,18 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
-  await connectDB();
-  await seedIfEmpty();
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
-};
+if (!process.env.VERCEL) {
+  ensureDBConnection()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}
 
-startServer();
+module.exports = app;
 

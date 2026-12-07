@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
-const AUTH_API_URL = 'http://localhost:5000/api/auth';
+const AUTH_API_URL = `${API_BASE_URL}/api/auth`;
 const TOKEN_STORAGE_KEY = 'auth_token';
 
 const AuthContext = createContext(null);

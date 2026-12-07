@@ -2,8 +2,9 @@ import { useState } from 'react';
 import axios from 'axios';
 import { Loader2, X } from 'lucide-react';
 import { toDateInputValue } from '../utils/dateUtils';
+import { API_BASE_URL as API_ROOT } from '../config/api';
 
-const API_BASE_URL = 'http://localhost:5000/api/leads';
+const API_BASE_URL = `${API_ROOT}/api/leads`;
 const SOURCE_OPTIONS = ['Website', 'LinkedIn', 'Referral', 'Cold Call', 'Other'];
 const STATUS_OPTIONS = ['New', 'Contacted', 'Qualified', 'Converted', 'Lost'];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

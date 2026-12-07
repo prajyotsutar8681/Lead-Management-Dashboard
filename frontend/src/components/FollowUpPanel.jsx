@@ -12,8 +12,9 @@ import {
   isDueToday,
   isOverdue,
 } from '../utils/dateUtils';
+import { API_BASE_URL as API_ROOT } from '../config/api';
 
-const API_BASE_URL = 'http://localhost:5000/api/leads';
+const API_BASE_URL = `${API_ROOT}/api/leads`;
 
 const STATUS_BADGE_CLASSES = {
   New: 'bg-blue-50 text-blue-700 border-blue-200',

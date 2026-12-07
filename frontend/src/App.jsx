@@ -25,9 +25,10 @@ import DeleteConfirmModal from './components/DeleteConfirmModal';
 import AnalyticsPage from './components/AnalyticsPage';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
+import { API_BASE_URL } from './config/api';
 import { normalizeToLocalMidnight } from './utils/dateUtils';
 
-const API_URL = 'http://localhost:5000/api/leads';
+const API_URL = `${API_BASE_URL}/api/leads`;
 
 const DASHBOARD_PAGES = [
   { id: 'overview', path: '/overview', label: 'Overview', icon: LayoutDashboard },

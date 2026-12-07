@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
+import { API_BASE_URL as API_ROOT } from '../config/api';
 
-const API_BASE_URL = 'http://localhost:5000/api/leads';
+const API_BASE_URL = `${API_ROOT}/api/leads`;
 
 function DeleteConfirmModal({ lead, onClose, onLeadDeleted }) {
   const [deleting, setDeleting] = useState(false);

@@ -6,8 +6,9 @@ import {
   isDueToday,
   isOverdue,
 } from '../utils/dateUtils';
+import { API_BASE_URL as API_ROOT } from '../config/api';
 
-const API_BASE_URL = 'http://localhost:5000/api/leads';
+const API_BASE_URL = `${API_ROOT}/api/leads`;
 const STATUS_OPTIONS = ['New', 'Contacted', 'Qualified', 'Converted', 'Lost'];
 const PAGE_SIZE = 6;
 
