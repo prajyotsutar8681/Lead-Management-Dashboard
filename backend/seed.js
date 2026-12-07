@@ -1,0 +1,231 @@
+const dotenv = require('dotenv');
+const mongoose = require('mongoose');
+const connectDB = require('./config/db');
+const Lead = require('./models/Lead');
+const User = require('./models/User');
+
+dotenv.config();
+
+const DEFAULT_DEMO_USER = {
+  name: 'Prajyot Sutar',
+  email: 'admin@stravedatech.com',
+  password: 'password123',
+  role: 'Sales Executive',
+};
+
+
+const daysFromToday = (daysOffset) => {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + daysOffset);
+  return date;
+};
+
+
+const getSampleLeads = () => [
+
+  {
+    fullName: 'Aarav Mehta',
+    company: 'FinEdge Solutions',
+    email: 'aarav.mehta@finedge.io',
+    phone: '+91 98201 44510',
+    source: 'Website',
+    status: 'New',
+    notes: 'Requested product demo for 25-seat sales team.',
+    nextFollowUp: daysFromToday(0),
+  },
+  {
+    fullName: 'Sophia Patel',
+    company: 'CloudVantage',
+    email: 'sophia.patel@cloudvantage.com',
+    phone: '+1 415 890 2311',
+    source: 'LinkedIn',
+    status: 'Contacted',
+    notes: 'Had intro call; sending pricing breakdown today.',
+    nextFollowUp: daysFromToday(0),
+  },
+  {
+    fullName: 'Liam OConnor',
+    company: 'NorthStar Logistics',
+    email: 'liam.oconnor@northstarlog.com',
+    phone: '+44 7700 900412',
+    source: 'Referral',
+    status: 'Qualified',
+    notes: 'Budget approved for Q1 rollout; technical review scheduled.',
+    nextFollowUp: daysFromToday(0),
+  },
+
+  // 3 leads with nextFollowUp = 2 to 5 days ago and active statuses (Overdue)
+  {
+    fullName: 'Priya Sharma',
+    company: 'BrightHealth Labs',
+    email: 'priya.sharma@brighthealth.in',
+    phone: '+91 98112 77890',
+    source: 'Cold Call',
+    status: 'New',
+    notes: 'Left voicemail; needs follow-up call.',
+    nextFollowUp: daysFromToday(-2),
+  },
+  {
+    fullName: 'Marcus Johnson',
+    company: 'Apex Manufacturing',
+    email: 'marcus.j@apexmfg.com',
+    phone: '+1 312 555 0194',
+    source: 'Website',
+    status: 'Contacted',
+    notes: 'Asked for SOC2 compliance documentation.',
+    nextFollowUp: daysFromToday(-4),
+  },
+  {
+    fullName: 'Elena Rostova',
+    company: 'Kinetix AI',
+    email: 'elena@kinetix.ai',
+    phone: '+1 650 555 0148',
+    source: 'LinkedIn',
+    status: 'Qualified',
+    notes: 'Waiting on legal redlines for MSA.',
+    nextFollowUp: daysFromToday(-5),
+  },
+
+  // 2 leads with past nextFollowUp (3 and 6 days ago) and Converted/Lost statuses (NOT overdue)
+  {
+    fullName: 'Daniel Kim',
+    company: 'Veloce Commerce',
+    email: 'daniel.kim@velocecommerce.com',
+    phone: '+1 206 555 0172',
+    source: 'Referral',
+    status: 'Converted',
+    notes: 'Signed annual enterprise agreement.',
+    nextFollowUp: daysFromToday(-3),
+  },
+  {
+    fullName: 'Hannah Brooks',
+    company: 'GreenLeaf Retail',
+    email: 'hannah.brooks@greenleaf.co',
+    phone: '+1 512 555 0133',
+    source: 'Other',
+    status: 'Lost',
+    notes: 'Selected an internal legacy tool for this year.',
+    nextFollowUp: daysFromToday(-6),
+  },
+
+  // 7 leads with future follow-up dates or null
+  {
+    fullName: 'Rohan Kulkarni',
+    company: 'StrataPay',
+    email: 'rohan.k@stratapay.in',
+    phone: '+91 99001 33421',
+    source: 'Website',
+    status: 'New',
+    notes: 'Downloaded CRM comparison whitepaper.',
+    nextFollowUp: daysFromToday(2),
+  },
+  {
+    fullName: 'Claire Dubois',
+    company: 'Lumiere Media',
+    email: 'claire.dubois@lumieremedia.fr',
+    phone: '+33 6 12 34 56 78',
+    source: 'LinkedIn',
+    status: 'Contacted',
+    notes: 'Scheduled discovery call for next week.',
+    nextFollowUp: daysFromToday(5),
+  },
+  {
+    fullName: 'Vikram Nair',
+    company: 'Indus Robotics',
+    email: 'vikram.nair@indusrobotics.com',
+    phone: '+91 98450 61234',
+    source: 'Cold Call',
+    status: 'Qualified',
+    notes: 'Pilot deployment starts next month.',
+    nextFollowUp: daysFromToday(7),
+  },
+  {
+    fullName: 'Olivia Martinez',
+    company: 'Solstice Energy',
+    email: 'olivia.m@solsticeenergy.com',
+    phone: '+1 713 555 0189',
+    source: 'Referral',
+    status: 'New',
+    notes: 'Referred by Daniel Kim at Veloce Commerce.',
+    nextFollowUp: daysFromToday(10),
+  },
+  {
+    fullName: 'Noah Takahashi',
+    company: 'Zenith FinTech',
+    email: 'noah.t@zenithfintech.jp',
+    phone: '+81 90 1234 5678',
+    source: 'Other',
+    status: 'Converted',
+    notes: 'Onboarding completed successfully.',
+    nextFollowUp: null,
+  },
+  {
+    fullName: 'Ananya Verma',
+    company: 'Pulse Analytics',
+    email: 'ananya.verma@pulseanalytics.io',
+    phone: '+91 97654 22109',
+    source: 'Website',
+    status: 'Lost',
+    notes: 'Project postponed indefinitely.',
+    nextFollowUp: null,
+  },
+  {
+    fullName: 'Ethan Wright',
+    company: 'Harborline Ventures',
+    email: 'ethan.wright@harborline.vc',
+    phone: '+1 212 555 0165',
+    source: 'LinkedIn',
+    status: 'Contacted',
+    notes: 'Interested in portfolio-wide licensing.',
+    nextFollowUp: null,
+  },
+];
+
+/**
+ * Seed sample leads and default demo user only when their collections are empty.
+ */
+const seedIfEmpty = async () => {
+  const leadCount = await Lead.countDocuments();
+  if (leadCount === 0) {
+    const sampleLeads = getSampleLeads();
+    await Lead.insertMany(sampleLeads);
+    console.log(`Auto-seeded ${sampleLeads.length} sample leads`);
+  }
+
+  const userCount = await User.countDocuments();
+  if (userCount === 0) {
+    await User.create(DEFAULT_DEMO_USER);
+    console.log(`Auto-seeded default demo user: ${DEFAULT_DEMO_USER.email}`);
+  }
+};
+
+/**
+ * Reset and seed the Lead and User collections when executed directly via `npm run seed`.
+ */
+const runSeed = async () => {
+  try {
+    await connectDB();
+    await Lead.deleteMany({});
+    const sampleLeads = getSampleLeads();
+    await Lead.insertMany(sampleLeads);
+    console.log(`Seeded ${sampleLeads.length} sample leads successfully`);
+
+    await User.deleteMany({});
+    await User.create(DEFAULT_DEMO_USER);
+    console.log(`Seeded default demo user (${DEFAULT_DEMO_USER.email}) successfully`);
+
+    await mongoose.connection.close();
+    process.exit(0);
+  } catch (error) {
+    console.error(`Seeding error: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+if (require.main === module) {
+  runSeed();
+}
+
+module.exports = { getSampleLeads, seedIfEmpty };
+

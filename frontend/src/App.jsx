@@ -1,0 +1,554 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import {
+  AlertCircle,
+  ArrowRight,
+  BarChart3,
+  CalendarClock,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PieChart,
+  RefreshCw,
+  Users,
+  X,
+} from 'lucide-react';
+import SignInPage from './components/SignInPage';
+import RegisterPage from './components/RegisterPage';
+import StatsCards from './components/StatsCards';
+import StatusChart from './components/StatusChart';
+import FollowUpPanel from './components/FollowUpPanel';
+import LeadControls from './components/LeadControls';
+import LeadsTable from './components/LeadsTable';
+import LeadFormModal from './components/LeadFormModal';
+import DeleteConfirmModal from './components/DeleteConfirmModal';
+import AnalyticsPage from './components/AnalyticsPage';
+import { useAuth } from './context/AuthContext';
+import { useTheme } from './context/ThemeContext';
+import { normalizeToLocalMidnight } from './utils/dateUtils';
+
+const API_URL = 'http://localhost:5000/api/leads';
+
+const DASHBOARD_PAGES = [
+  { id: 'overview', path: '/overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'leads', path: '/leads', label: 'Leads', icon: Users },
+  { id: 'followups', path: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
+  { id: 'analytics', path: '/analytics', label: 'Analytics', icon: PieChart },
+];
+
+const PATH_TO_PAGE_ID = {
+  '/': 'overview',
+  '/overview': 'overview',
+  '/leads': 'leads',
+  '/follow-ups': 'followups',
+  '/analytics': 'analytics',
+};
+
+function App() {
+  const { user, loading: authLoading, logout } = useAuth();
+  const { theme } = useTheme();
+
+  const [currentPath, setCurrentPath] = useState(
+    () => window.location.pathname || '/'
+  );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const [leads, setLeads] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sourceFilter, setSourceFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [editingLead, setEditingLead] = useState(null);
+  const [deletingLead, setDeletingLead] = useState(null);
+
+  const navigate = useCallback((nextPath) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setCurrentPath(nextPath);
+    setMobileNavOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname || '/');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Keep URL aligned with auth state
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user && currentPath !== '/login' && currentPath !== '/register') {
+      window.history.replaceState({}, '', '/login');
+      setCurrentPath('/login');
+    } else if (user && (currentPath === '/login' || currentPath === '/register' || currentPath === '/')) {
+      window.history.replaceState({}, '', '/overview');
+      setCurrentPath('/overview');
+    }
+  }, [user, authLoading, currentPath]);
+
+  const refreshLeads = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(API_URL);
+      setLeads(Array.isArray(response.data) ? response.data : []);
+    } catch (err) {
+      const message =
+        err.response?.data?.message ||
+        err.message ||
+        'Failed to fetch leads from the server.';
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleLeadUpdated = useCallback((updatedLead) => {
+    setLeads((prevLeads) =>
+      prevLeads.map((lead) =>
+        lead._id === updatedLead._id ? updatedLead : lead
+      )
+    );
+  }, []);
+
+  const handleLeadSaved = useCallback((savedLead, isEditing) => {
+    setLeads((prevLeads) =>
+      isEditing
+        ? prevLeads.map((lead) =>
+            lead._id === savedLead._id ? savedLead : lead
+          )
+        : [savedLead, ...prevLeads]
+    );
+  }, []);
+
+  const handleLeadDeleted = useCallback((deletedId) => {
+    setLeads((prevLeads) =>
+      prevLeads.filter((lead) => lead._id !== deletedId)
+    );
+  }, []);
+
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const handleStatusFilterChange = (value) => {
+    setStatusFilter(value);
+    setCurrentPage(1);
+  };
+
+  const handleSourceFilterChange = (value) => {
+    setSourceFilter(value);
+    setCurrentPage(1);
+  };
+
+  const handleOpenAddModal = () => {
+    setEditingLead(null);
+    setIsFormModalOpen(true);
+  };
+
+  const handleOpenEditModal = (lead) => {
+    setEditingLead(lead);
+    setIsFormModalOpen(true);
+  };
+
+  const handleCloseFormModal = () => {
+    setIsFormModalOpen(false);
+    setEditingLead(null);
+  };
+
+  useEffect(() => {
+    if (user) {
+      refreshLeads();
+    } else {
+      setLeads([]);
+    }
+  }, [user, refreshLeads]);
+
+  const filteredAndSortedLeads = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    const filtered = leads.filter((lead) => {
+      if (statusFilter !== 'All' && lead.status !== statusFilter) return false;
+      if (sourceFilter !== 'All' && lead.source !== sourceFilter) return false;
+
+      if (query) {
+        const matchesQuery = [
+          lead.fullName,
+          lead.company,
+          lead.email,
+          lead.phone,
+        ].some((field) => (field || '').toLowerCase().includes(query));
+        if (!matchesQuery) return false;
+      }
+
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      }
+      if (sortBy === 'name_asc') {
+        return (a.fullName || '').localeCompare(b.fullName || '');
+      }
+      if (sortBy === 'followup_asc') {
+        const dateA = normalizeToLocalMidnight(a.nextFollowUp);
+        const dateB = normalizeToLocalMidnight(b.nextFollowUp);
+        if (!dateA && !dateB) return 0;
+        if (!dateA) return 1;
+        if (!dateB) return -1;
+        return dateA - dateB;
+      }
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+  }, [leads, searchQuery, statusFilter, sourceFilter, sortBy]);
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <div className="flex items-center gap-3 text-sm font-medium">
+          <RefreshCw className="h-5 w-5 animate-spin text-indigo-400" />
+          <span>Checking session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    if (currentPath === '/register') {
+      return <RegisterPage onNavigate={navigate} />;
+    }
+    return <SignInPage onNavigate={navigate} />;
+  }
+
+  const activePageId = PATH_TO_PAGE_ID[currentPath] || 'overview';
+  const activePageMeta =
+    DASHBOARD_PAGES.find((p) => p.id === activePageId) || DASHBOARD_PAGES[0];
+  const pageBgClass =
+    theme.pageBackgrounds[activePageId] || theme.pageBackgrounds.overview;
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden w-64 shrink-0 flex-col border-r ${theme.sidebarBg} ${theme.sidebarBorder} lg:flex`}
+      >
+        <div className="flex items-center gap-3 px-6 py-5">
+          <div
+            className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${theme.swatch} text-white shadow-sm`}
+          >
+            <BarChart3 className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-base font-bold tracking-tight">Straveda Leads</p>
+            <p className="text-xs opacity-65">{theme.name}</p>
+          </div>
+        </div>
+
+        <nav aria-label="Main navigation" className="flex-1 space-y-1.5 px-3 py-4">
+          {DASHBOARD_PAGES.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id === activePageId;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                  isActive ? theme.activeNav : theme.inactiveNav
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-white/10 p-4">
+          <div className="mb-3 rounded-xl bg-white/5 px-3.5 py-2.5">
+            <p className="truncate text-sm font-semibold">{user.name}</p>
+            <p className="truncate text-xs opacity-70">{user.role}</p>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium transition hover:bg-rose-500/20 hover:text-rose-200"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside
+            className={`relative z-10 flex w-72 flex-col ${theme.sidebarBg}`}
+          >
+            <div className="flex items-center justify-between px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${theme.swatch} text-white`}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </div>
+                <span className="font-bold">Straveda Leads</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-lg p-1.5 opacity-80 hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 space-y-1.5 px-3 py-3">
+              {DASHBOARD_PAGES.map((item) => {
+                const Icon = item.icon;
+                const isActive = item.id === activePageId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(item.path)}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                      isActive ? theme.activeNav : theme.inactiveNav
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="border-t border-white/10 p-4">
+              <button
+                type="button"
+                onClick={logout}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area with per-page background color */}
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-colors duration-500 ${pageBgClass}`}
+      >
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open navigation menu"
+                className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 lg:hidden"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div>
+                <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                  {activePageMeta.label}
+                </h1>
+                <p className="hidden text-xs text-slate-500 sm:block">
+                  Lead Management System &middot; {theme.name}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={refreshLeads}
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">
+                  {loading ? 'Refreshing...' : 'Refresh'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800 sm:flex-row sm:items-center"
+            >
+              <div className="flex items-center gap-2.5 text-sm font-medium">
+                <AlertCircle className="h-5 w-5 shrink-0 text-rose-600" />
+                <span>{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={refreshLeads}
+                className="self-start rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 sm:self-auto"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {loading && leads.length === 0 ? (
+            <div className="flex h-64 items-center justify-center rounded-xl border border-slate-200 bg-white/90">
+              <div className="flex items-center gap-3 text-sm font-medium text-slate-500">
+                <RefreshCw className={`h-5 w-5 animate-spin ${theme.accentText}`} />
+                <span>Loading leads...</span>
+              </div>
+            </div>
+          ) : (
+            <>
+              {activePageId === 'overview' && (
+                <div className="space-y-6">
+                  <div
+                    className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-8`}
+                  >
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-white/80 uppercase">
+                          Welcome back, {user.name}
+                        </p>
+                        <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+                          Pipeline Overview
+                        </h2>
+                        <p className="mt-1 text-sm text-white/85">
+                          You have {leads.length} total leads across your active
+                          sales funnel.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => navigate('/leads')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-100"
+                        >
+                          <span>Manage Leads</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/follow-ups')}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+                        >
+                          <span>Follow-Ups</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <StatsCards leads={leads} />
+
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <StatusChart leads={leads} />
+                    <FollowUpPanel leads={leads} onLeadUpdated={handleLeadUpdated} />
+                  </div>
+                </div>
+              )}
+
+              {activePageId === 'leads' && (
+                <div className="space-y-6">
+                  <div
+                    className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-7`}
+                  >
+                    <h2 className="text-2xl font-bold tracking-tight">
+                      Leads Directory
+                    </h2>
+                    <p className="mt-1 text-sm text-white/85">
+                      Search, filter, create, edit, and update every prospect in
+                      your pipeline.
+                    </p>
+                  </div>
+
+                  <LeadControls
+                    searchQuery={searchQuery}
+                    onSearchChange={handleSearchChange}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={handleStatusFilterChange}
+                    sourceFilter={sourceFilter}
+                    onSourceFilterChange={handleSourceFilterChange}
+                    sortBy={sortBy}
+                    onSortChange={setSortBy}
+                    onAddLead={handleOpenAddModal}
+                  />
+                  <LeadsTable
+                    leads={filteredAndSortedLeads}
+                    currentPage={currentPage}
+                    onPageChange={setCurrentPage}
+                    onEditLead={handleOpenEditModal}
+                    onDeleteLead={setDeletingLead}
+                    onLeadUpdated={handleLeadUpdated}
+                  />
+                </div>
+              )}
+
+              {activePageId === 'followups' && (
+                <div className="space-y-6">
+                  <div
+                    className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-7`}
+                  >
+                    <h2 className="text-2xl font-bold tracking-tight">
+                      Follow-Up Center
+                    </h2>
+                    <p className="mt-1 text-sm text-white/85">
+                      Stay on top of overdue outreach and leads scheduled for
+                      today.
+                    </p>
+                  </div>
+
+                  <FollowUpPanel leads={leads} onLeadUpdated={handleLeadUpdated} />
+                </div>
+              )}
+
+              {activePageId === 'analytics' && <AnalyticsPage leads={leads} />}
+            </>
+          )}
+        </main>
+      </div>
+
+      {isFormModalOpen && (
+        <LeadFormModal
+          lead={editingLead}
+          onClose={handleCloseFormModal}
+          onLeadSaved={handleLeadSaved}
+        />
+      )}
+
+      {deletingLead && (
+        <DeleteConfirmModal
+          lead={deletingLead}
+          onClose={() => setDeletingLead(null)}
+          onLeadDeleted={handleLeadDeleted}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
