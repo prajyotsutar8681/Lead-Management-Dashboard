@@ -42,8 +42,8 @@ function StatusChart({ leads = [] }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-center">
-        <div className="h-72 w-full lg:col-span-2">
+      <div className="space-y-5">
+        <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
@@ -83,21 +83,21 @@ function StatusChart({ leads = [] }) {
           </ResponsiveContainer>
         </div>
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {chartData.map(({ status, count, percentage, color, badgeBg }) => (
             <div
               key={status}
-              className="rounded-lg border border-slate-100 bg-slate-50/60 p-3"
+              className="min-w-0 rounded-lg border border-slate-100 bg-slate-50/60 p-3"
             >
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: color }}
                   />
-                  <span className="font-medium text-slate-800">{status}</span>
+                  <span className="truncate font-medium text-slate-800">{status}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <span className="font-semibold text-slate-900">{count}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badgeBg}`}>
                     {percentage}%
