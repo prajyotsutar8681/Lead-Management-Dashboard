@@ -17,7 +17,7 @@ const STATUS_META = [
   { status: 'Lost', color: '#ef4444', badgeBg: 'bg-rose-50 text-rose-700' },
 ];
 
-function StatusChart({ leads = [] }) {
+function StatusChart({ leads = [], onSelectStatus }) {
   const total = leads.length;
 
   const chartData = STATUS_META.map(({ status, color, badgeBg }) => {
@@ -74,7 +74,17 @@ function StatusChart({ leads = [] }) {
                   'Count',
                 ]}
               />
-              <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={56}>
+              <Bar
+                dataKey="count"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={56}
+                className={onSelectStatus ? 'cursor-pointer' : ''}
+                onClick={(data) => {
+                  if (data?.status && onSelectStatus) {
+                    onSelectStatus(data.status);
+                  }
+                }}
+              >
                 {chartData.map((entry) => (
                   <Cell key={entry.status} fill={entry.color} />
                 ))}
@@ -85,9 +95,12 @@ function StatusChart({ leads = [] }) {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {chartData.map(({ status, count, percentage, color, badgeBg }) => (
-            <div
+            <button
               key={status}
-              className="min-w-0 rounded-lg border border-slate-100 bg-slate-50/60 p-3"
+              type="button"
+              onClick={() => onSelectStatus?.(status)}
+              title={`View ${status} leads`}
+              className="min-w-0 cursor-pointer rounded-lg border border-slate-100 bg-slate-50/60 p-3 text-left transition hover:border-slate-300 hover:bg-white hover:shadow-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex min-w-0 items-center gap-2">
@@ -110,7 +123,7 @@ function StatusChart({ leads = [] }) {
                   style={{ width: `${percentage}%`, backgroundColor: color }}
                 />
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>

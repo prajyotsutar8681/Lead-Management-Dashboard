@@ -2,7 +2,7 @@ import { Award, TrendingUp, Users } from 'lucide-react';
 import StatusChart from './StatusChart';
 import { useTheme } from '../context/ThemeContext';
 
-function AnalyticsPage({ leads = [] }) {
+function AnalyticsPage({ leads = [], onSelectStatus }) {
   const { theme } = useTheme();
   const total = leads.length;
   const converted = leads.filter((lead) => lead.status === 'Converted').length;
@@ -79,7 +79,7 @@ function AnalyticsPage({ leads = [] }) {
         </div>
       </div>
 
-      <StatusChart leads={leads} />
+      <StatusChart leads={leads} onSelectStatus={onSelectStatus} />
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
         <h3 className="text-lg font-semibold text-slate-900">

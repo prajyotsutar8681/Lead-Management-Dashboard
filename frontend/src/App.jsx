@@ -22,6 +22,7 @@ import LeadControls from './components/LeadControls';
 import LeadsTable from './components/LeadsTable';
 import LeadFormModal from './components/LeadFormModal';
 import DeleteConfirmModal from './components/DeleteConfirmModal';
+import SignOutConfirmModal from './components/SignOutConfirmModal';
 import AnalyticsPage from './components/AnalyticsPage';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
@@ -67,6 +68,7 @@ function App() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
   const [deletingLead, setDeletingLead] = useState(null);
+  const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   const navigate = useCallback((nextPath) => {
     if (window.location.pathname !== nextPath) {
@@ -167,6 +169,22 @@ function App() {
     setIsFormModalOpen(false);
     setEditingLead(null);
   };
+
+  const handleSelectStatusFromDashboard = useCallback(
+    (status) => {
+      setStatusFilter(status || 'All');
+      setSourceFilter('All');
+      setSearchQuery('');
+      setCurrentPage(1);
+      navigate('/leads');
+    },
+    [navigate]
+  );
+
+  const handleConfirmSignOut = useCallback(() => {
+    setIsSignOutModalOpen(false);
+    logout();
+  }, [logout]);
 
   useEffect(() => {
     if (user) {
@@ -284,7 +302,7 @@ function App() {
           </div>
           <button
             type="button"
-            onClick={logout}
+            onClick={() => setIsSignOutModalOpen(true)}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium transition hover:bg-rose-500/20 hover:text-rose-200"
           >
             <LogOut className="h-4 w-4" />
@@ -345,7 +363,10 @@ function App() {
             <div className="border-t border-white/10 p-4">
               <button
                 type="button"
-                onClick={logout}
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setIsSignOutModalOpen(true);
+                }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium"
               >
                 <LogOut className="h-4 w-4" />
@@ -464,10 +485,16 @@ function App() {
                     </div>
                   </div>
 
-                  <StatsCards leads={leads} />
+                  <StatsCards
+                    leads={leads}
+                    onSelectStatus={handleSelectStatusFromDashboard}
+                  />
 
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <StatusChart leads={leads} />
+                    <StatusChart
+                      leads={leads}
+                      onSelectStatus={handleSelectStatusFromDashboard}
+                    />
                     <FollowUpPanel leads={leads} onLeadUpdated={handleLeadUpdated} />
                   </div>
                 </div>
@@ -527,7 +554,12 @@ function App() {
                 </div>
               )}
 
-              {activePageId === 'analytics' && <AnalyticsPage leads={leads} />}
+              {activePageId === 'analytics' && (
+                <AnalyticsPage
+                  leads={leads}
+                  onSelectStatus={handleSelectStatusFromDashboard}
+                />
+              )}
             </>
           )}
         </main>
@@ -548,6 +580,13 @@ function App() {
           onLeadDeleted={handleLeadDeleted}
         />
       )}
+
+      <SignOutConfirmModal
+        isOpen={isSignOutModalOpen}
+        userName={user.name}
+        onCancel={() => setIsSignOutModalOpen(false)}
+        onConfirm={handleConfirmSignOut}
+      />
     </div>
   );
 }
