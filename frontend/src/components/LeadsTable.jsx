@@ -7,6 +7,8 @@ import {
   isOverdue,
 } from '../utils/dateUtils';
 import { API_BASE_URL as API_ROOT } from '../config/api';
+import { getTaskProgress } from '../utils/websiteTasks';
+import WebsiteChecklistModal from './WebsiteChecklistModal';
 
 const API_BASE_URL = `${API_ROOT}/api/leads`;
 const STATUS_OPTIONS = ['New', 'Contacted', 'Qualified', 'Converted', 'Lost'];
@@ -51,9 +53,11 @@ function LeadsTable({
   onEditLead,
   onDeleteLead,
   onLeadUpdated,
+  canDelete = true,
 }) {
   const [updatingId, setUpdatingId] = useState(null);
   const [statusError, setStatusError] = useState(null);
+  const [checklistLead, setChecklistLead] = useState(null);
 
   const totalPages = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
@@ -105,6 +109,7 @@ function LeadsTable({
               <th scope="col" className="px-4 py-3.5">Phone</th>
               <th scope="col" className="px-4 py-3.5">Source</th>
               <th scope="col" className="px-4 py-3.5">Status</th>
+              <th scope="col" className="px-4 py-3.5">Progress</th>
               <th scope="col" className="px-4 py-3.5">Next Follow-up</th>
               <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
             </tr>
@@ -113,7 +118,7 @@ function LeadsTable({
             {paginatedLeads.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={9}
                   className="px-4 py-12 text-center text-sm text-slate-500"
                 >
                   No leads match your current search or filter criteria.
@@ -164,6 +169,46 @@ function LeadsTable({
                         ))}
                       </select>
                     </td>
+                    <td className="px-4 py-3.5 min-w-[210px]">
+                      {Array.isArray(lead.tasks) && lead.tasks.length > 0 ? (
+                        (() => {
+                          const { total, completed, percentage, remainingTitles } =
+                            getTaskProgress(lead.tasks);
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setChecklistLead(lead)}
+                              title="Click to update Delivery Checklist"
+                              className="w-full cursor-pointer rounded-lg border border-slate-200/80 bg-slate-50/70 p-2 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                                <span className="text-slate-700">
+                                  {completed}/{total} ({percentage}% done)
+                                </span>
+                                <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                  {lead.projectType === 'Mobile Application'
+                                    ? 'Mobile App'
+                                    : 'Website'}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div
+                                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                                  style={{ width: `${percentage}%` }}
+                                />
+                              </div>
+                              <p className="mt-1 truncate text-[11px] text-slate-500">
+                                {remainingTitles.length === 0
+                                  ? 'All 5 steps completed'
+                                  : `Left: ${remainingTitles.join(', ')}`}
+                              </p>
+                            </button>
+                          );
+                        })()
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <FollowUpBadge
                         nextFollowUp={lead.nextFollowUp}
@@ -181,15 +226,17 @@ function LeadsTable({
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteLead(lead)}
-                          title="Delete lead"
-                          aria-label={`Delete ${lead.fullName}`}
-                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteLead(lead)}
+                            title="Delete lead"
+                            aria-label={`Delete ${lead.fullName}`}
+                            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -252,6 +299,13 @@ function LeadsTable({
             </button>
           </nav>
         </div>
+      )}
+      {checklistLead && (
+        <WebsiteChecklistModal
+          lead={checklistLead}
+          onClose={() => setChecklistLead(null)}
+          onLeadUpdated={onLeadUpdated}
+        />
       )}
     </section>
   );

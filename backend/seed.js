@@ -10,7 +10,7 @@ const DEFAULT_DEMO_USER = {
   name: 'Prajyot Sutar',
   email: 'admin@stravedatech.com',
   password: 'password123',
-  role: 'Sales Executive',
+  role: 'Owner',
 };
 
 
@@ -95,8 +95,16 @@ const getSampleLeads = () => [
     phone: '+1 206 555 0172',
     source: 'Referral',
     status: 'Converted',
-    notes: 'Signed annual enterprise agreement.',
+    projectType: 'Mobile Application',
+    notes: 'Signed annual enterprise agreement for mobile app.',
     nextFollowUp: daysFromToday(-3),
+    tasks: [
+      { title: 'Requirement & Feature Specification', completed: true },
+      { title: 'UI/UX Wireframes & Prototype Approval', completed: true },
+      { title: 'Frontend & API Integration', completed: false },
+      { title: 'Device Testing & QA', completed: false },
+      { title: 'App Store & Play Store Deployment', completed: false },
+    ],
   },
   {
     fullName: 'Hannah Brooks',
@@ -155,10 +163,17 @@ const getSampleLeads = () => [
     company: 'Zenith FinTech',
     email: 'noah.t@zenithfintech.jp',
     phone: '+81 90 1234 5678',
-    source: 'Other',
+    source: 'Website',
     status: 'Converted',
-    notes: 'Onboarding completed successfully.',
+    notes: 'Website delivery in progress (3 of 5 milestones completed).',
     nextFollowUp: null,
+    tasks: [
+      { title: 'Requirement & Content Collection', completed: true },
+      { title: 'Domain & Hosting Setup', completed: true },
+      { title: 'UI/UX Design Approval', completed: true },
+      { title: 'Development & Integration', completed: false },
+      { title: 'Testing & Final Launch', completed: false },
+    ],
   },
   {
     fullName: 'Ananya Verma',

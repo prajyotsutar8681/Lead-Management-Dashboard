@@ -17,16 +17,15 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
 const ROLE_OPTIONS = [
-  'Sales Executive',
-  'Sales Manager',
-  'Account Executive',
-  'Business Development',
+  'Employee',
+  'Manager',
+  'Owner',
 ];
 
 const INITIAL_FORM = {
   name: '',
   email: '',
-  role: 'Sales Executive',
+  role: 'Employee',
   password: '',
   confirmPassword: '',
 };

@@ -36,6 +36,11 @@ const leadSchema = new mongoose.Schema(
       enum: ['New', 'Contacted', 'Qualified', 'Converted', 'Lost'],
       default: 'New',
     },
+    projectType: {
+      type: String,
+      enum: ['Website', 'Mobile Application', 'None'],
+      default: 'Website',
+    },
     notes: {
       type: String,
       default: '',
@@ -43,6 +48,22 @@ const leadSchema = new mongoose.Schema(
     nextFollowUp: {
       type: Date,
       default: null,
+    },
+    tasks: {
+      type: [
+        {
+          title: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+          completed: {
+            type: Boolean,
+            default: false,
+          },
+        },
+      ],
+      default: [],
     },
   },
   {

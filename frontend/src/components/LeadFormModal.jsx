@@ -2,6 +2,11 @@ import { useState } from 'react';
 import axios from 'axios';
 import { Loader2, X } from 'lucide-react';
 import { toDateInputValue } from '../utils/dateUtils';
+import {
+  PROJECT_TYPE_OPTIONS,
+  buildDefaultTasks,
+  getTaskProgress,
+} from '../utils/websiteTasks';
 import { API_BASE_URL as API_ROOT } from '../config/api';
 
 const API_BASE_URL = `${API_ROOT}/api/leads`;
@@ -18,8 +23,10 @@ function buildInitialForm(lead) {
       phone: '',
       source: 'Website',
       status: 'New',
+      projectType: 'Website',
       notes: '',
       nextFollowUp: '',
+      tasks: [],
     };
   }
 
@@ -30,8 +37,10 @@ function buildInitialForm(lead) {
     phone: lead.phone || '',
     source: lead.source || 'Website',
     status: lead.status || 'New',
+    projectType: lead.projectType || 'Website',
     notes: lead.notes || '',
     nextFollowUp: toDateInputValue(lead.nextFollowUp),
+    tasks: Array.isArray(lead.tasks) ? lead.tasks.map((t) => ({ ...t })) : [],
   };
 }
 
@@ -43,10 +52,37 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
   const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+
+      if (field === 'projectType') {
+        if (value === 'None') {
+          next.tasks = [];
+        } else if (next.status === 'Converted') {
+          next.tasks = buildDefaultTasks(value);
+        }
+      } else if (
+        next.status === 'Converted' &&
+        next.projectType !== 'None' &&
+        (!Array.isArray(next.tasks) || next.tasks.length === 0)
+      ) {
+        next.tasks = buildDefaultTasks(next.projectType);
+      }
+
+      return next;
+    });
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
+  };
+
+  const handleToggleTask = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((task, idx) =>
+        idx === index ? { ...task, completed: !task.completed } : task
+      ),
+    }));
   };
 
   const validate = () => {
@@ -83,8 +119,10 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
       phone: formData.phone.trim(),
       source: formData.source,
       status: formData.status,
+      projectType: formData.projectType,
       notes: formData.notes,
       nextFollowUp: formattedFollowUp,
+      tasks: formData.tasks,
     };
 
     try {
@@ -271,20 +309,43 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="lead-nextFollowUp"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Next Follow-up Date
-            </label>
-            <input
-              id="lead-nextFollowUp"
-              type="date"
-              value={formData.nextFollowUp}
-              onChange={(e) => handleChange('nextFollowUp', e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="lead-projectType"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Project Type
+              </label>
+              <select
+                id="lead-projectType"
+                value={formData.projectType}
+                onChange={(e) => handleChange('projectType', e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              >
+                {PROJECT_TYPE_OPTIONS.map((typeOption) => (
+                  <option key={typeOption} value={typeOption}>
+                    {typeOption}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="lead-nextFollowUp"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Next Follow-up Date
+              </label>
+              <input
+                id="lead-nextFollowUp"
+                type="date"
+                value={formData.nextFollowUp}
+                onChange={(e) => handleChange('nextFollowUp', e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>
@@ -303,6 +364,62 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
           </div>
+
+          {Array.isArray(formData.tasks) && formData.tasks.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              {(() => {
+                const { total, completed, percentage, remainingTitles } =
+                  getTaskProgress(formData.tasks);
+                return (
+                  <>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+                        {formData.projectType === 'Mobile Application'
+                          ? 'Mobile App Delivery Checklist'
+                          : 'Website Delivery Checklist'}
+                      </span>
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                        {percentage}% done ({remainingTitles.length} left)
+                      </span>
+                    </div>
+                    <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      {formData.tasks.map((task, index) => (
+                        <label
+                          key={task.title}
+                          className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-300"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(task.completed)}
+                            onChange={() => handleToggleTask(index)}
+                            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          <span
+                            className={
+                              task.completed
+                                ? 'text-slate-400 line-through'
+                                : 'font-medium'
+                            }
+                          >
+                            {task.title}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[11px] text-slate-500">
+                      {completed}/{total} steps completed
+                    </p>
+                  </>
+                );
+              })()}
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
             <button

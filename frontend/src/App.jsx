@@ -28,6 +28,7 @@ import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { API_BASE_URL } from './config/api';
 import { normalizeToLocalMidnight } from './utils/dateUtils';
+import { getPermissions } from './utils/rbac';
 
 const API_URL = `${API_BASE_URL}/api/leads`;
 
@@ -49,6 +50,14 @@ const PATH_TO_PAGE_ID = {
 function App() {
   const { user, loading: authLoading, logout } = useAuth();
   const { theme } = useTheme();
+  const permissions = useMemo(() => getPermissions(user?.role), [user?.role]);
+  const visiblePages = useMemo(
+    () =>
+      DASHBOARD_PAGES.filter(
+        (page) => page.id !== 'analytics' || permissions.canViewAnalytics
+      ),
+    [permissions.canViewAnalytics]
+  );
 
   const [currentPath, setCurrentPath] = useState(
     () => window.location.pathname || '/'
@@ -96,8 +105,11 @@ function App() {
     } else if (user && (currentPath === '/login' || currentPath === '/register' || currentPath === '/')) {
       window.history.replaceState({}, '', '/overview');
       setCurrentPath('/overview');
+    } else if (user && currentPath === '/analytics' && !permissions.canViewAnalytics) {
+      window.history.replaceState({}, '', '/overview');
+      setCurrentPath('/overview');
     }
-  }, [user, authLoading, currentPath]);
+  }, [user, authLoading, currentPath, permissions.canViewAnalytics]);
 
   const refreshLeads = useCallback(async () => {
     setLoading(true);
@@ -258,10 +270,10 @@ function App() {
     theme.pageBackgrounds[activePageId] || theme.pageBackgrounds.overview;
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Desktop Sidebar */}
+    <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+      {/* Desktop Sidebar (fixed height, never scrolls with dashboard) */}
       <aside
-        className={`hidden w-64 shrink-0 flex-col border-r ${theme.sidebarBg} ${theme.sidebarBorder} lg:flex`}
+        className={`hidden h-full w-64 shrink-0 flex-col border-r ${theme.sidebarBg} ${theme.sidebarBorder} lg:flex`}
       >
         <div className="flex items-center gap-3 px-6 py-5">
           <div
@@ -276,7 +288,7 @@ function App() {
         </div>
 
         <nav aria-label="Main navigation" className="flex-1 space-y-1.5 px-3 py-4">
-          {DASHBOARD_PAGES.map((item) => {
+          {visiblePages.map((item) => {
             const Icon = item.icon;
             const isActive = item.id === activePageId;
             return (
@@ -298,7 +310,9 @@ function App() {
         <div className="border-t border-white/10 p-4">
           <div className="mb-3 rounded-xl bg-white/5 px-3.5 py-2.5">
             <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs opacity-70">{user.role}</p>
+            <p className="truncate text-xs opacity-75">
+              {permissions.role} &middot; {permissions.summary}
+            </p>
           </div>
           <button
             type="button"
@@ -341,7 +355,7 @@ function App() {
             </div>
 
             <nav className="flex-1 space-y-1.5 px-3 py-3">
-              {DASHBOARD_PAGES.map((item) => {
+              {visiblePages.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.id === activePageId;
                 return (
@@ -377,11 +391,11 @@ function App() {
         </div>
       )}
 
-      {/* Main Content Area with per-page background color */}
+      {/* Main Content Area: fixed header, ONLY <main> scrolls */}
       <div
-        className={`flex min-w-0 flex-1 flex-col transition-colors duration-500 ${pageBgClass}`}
+        className={`flex min-w-0 flex-1 flex-col overflow-hidden transition-colors duration-500 ${pageBgClass}`}
       >
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
+        <header className="z-30 shrink-0 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button
@@ -418,7 +432,8 @@ function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
           {error && (
             <div
               role="alert"
@@ -532,6 +547,7 @@ function App() {
                     onEditLead={handleOpenEditModal}
                     onDeleteLead={setDeletingLead}
                     onLeadUpdated={handleLeadUpdated}
+                    canDelete={permissions.canDeleteLead}
                   />
                 </div>
               )}
@@ -562,6 +578,7 @@ function App() {
               )}
             </>
           )}
+          </div>
         </main>
       </div>
 

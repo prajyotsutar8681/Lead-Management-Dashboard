@@ -3,6 +3,31 @@ const Lead = require('../models/Lead');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const WEBSITE_DELIVERY_STEPS = [
+  'Requirement & Content Collection',
+  'Domain & Hosting Setup',
+  'UI/UX Design Approval',
+  'Development & Integration',
+  'Testing & Final Launch',
+];
+
+const MOBILE_APP_DELIVERY_STEPS = [
+  'Requirement & Feature Specification',
+  'UI/UX Wireframes & Prototype Approval',
+  'Frontend & API Integration',
+  'Device Testing & QA',
+  'App Store & Play Store Deployment',
+];
+
+const buildDefaultTasks = (projectType = 'Website') => {
+  if (projectType === 'None') return [];
+  const steps =
+    projectType === 'Mobile Application'
+      ? MOBILE_APP_DELIVERY_STEPS
+      : WEBSITE_DELIVERY_STEPS;
+  return steps.map((title) => ({ title, completed: false }));
+};
+
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -84,7 +109,16 @@ const createLead = async (req, res, next) => {
       return res.status(400).json({ message: 'A valid email address is required' });
     }
 
-    const lead = await Lead.create(req.body);
+    const payload = { ...req.body };
+    const status = payload.status || 'New';
+    const projectType = payload.projectType || 'Website';
+    const hasTasks = Array.isArray(payload.tasks) && payload.tasks.length > 0;
+
+    if (status === 'Converted' && projectType !== 'None' && !hasTasks) {
+      payload.tasks = buildDefaultTasks(projectType);
+    }
+
+    const lead = await Lead.create(payload);
     res.status(201).json(lead);
   } catch (error) {
     next(error);
@@ -99,14 +133,35 @@ const updateLead = async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id, res)) return;
 
-    const updatedLead = await Lead.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-
-    if (!updatedLead) {
+    const existingLead = await Lead.findById(req.params.id);
+    if (!existingLead) {
       return res.status(404).json({ message: 'Lead not found' });
     }
+
+    const updatePayload = { ...req.body };
+    const nextStatus = updatePayload.status ?? existingLead.status;
+    const nextProjectType =
+      updatePayload.projectType ?? existingLead.projectType ?? 'Website';
+    const currentTasks = Array.isArray(updatePayload.tasks)
+      ? updatePayload.tasks
+      : existingLead.tasks || [];
+
+    if (
+      nextStatus === 'Converted' &&
+      nextProjectType !== 'None' &&
+      currentTasks.length === 0
+    ) {
+      updatePayload.tasks = buildDefaultTasks(nextProjectType);
+    }
+
+    const updatedLead = await Lead.findByIdAndUpdate(
+      req.params.id,
+      updatePayload,
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
 
     res.status(200).json(updatedLead);
   } catch (error) {
