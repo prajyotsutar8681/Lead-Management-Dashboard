@@ -3,8 +3,34 @@ const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const Lead = require('./models/Lead');
 const User = require('./models/User');
+const MasterTemplate = require('./models/MasterTemplate');
 
 dotenv.config();
+
+const DEFAULT_MASTER_TEMPLATES = [
+  {
+    projectType: 'Website',
+    description: 'Standard 5-stage delivery workflow for client websites.',
+    stages: [
+      { title: 'Requirement & Content Collection' },
+      { title: 'Domain & Hosting Setup' },
+      { title: 'UI/UX Design Approval' },
+      { title: 'Development & Integration' },
+      { title: 'Testing & Final Launch' },
+    ],
+  },
+  {
+    projectType: 'Mobile Application',
+    description: 'End-to-end iOS & Android mobile app delivery workflow.',
+    stages: [
+      { title: 'Requirement & Feature Specification' },
+      { title: 'UI/UX Wireframes & Prototype Approval' },
+      { title: 'Frontend & API Integration' },
+      { title: 'Device Testing & QA' },
+      { title: 'App Store & Play Store Deployment' },
+    ],
+  },
+];
 
 const DEFAULT_DEMO_USERS = [
   {
@@ -229,6 +255,14 @@ const seedIfEmpty = async () => {
       console.log(`Auto-seeded demo user: ${demoUser.email} (${demoUser.role})`);
     }
   }
+
+  for (const tmpl of DEFAULT_MASTER_TEMPLATES) {
+    const exists = await MasterTemplate.findOne({ projectType: tmpl.projectType });
+    if (!exists) {
+      await MasterTemplate.create(tmpl);
+      console.log(`Auto-seeded Master Template: ${tmpl.projectType}`);
+    }
+  }
 };
 
 /**
@@ -247,6 +281,10 @@ const runSeed = async () => {
       await User.create(demoUser);
     }
     console.log(`Seeded ${DEFAULT_DEMO_USERS.length} demo users (Admin, Manager, Employee) successfully`);
+
+    await MasterTemplate.deleteMany({});
+    await MasterTemplate.insertMany(DEFAULT_MASTER_TEMPLATES);
+    console.log(`Seeded ${DEFAULT_MASTER_TEMPLATES.length} master project templates successfully`);
 
     await mongoose.connection.close();
     process.exit(0);

@@ -44,12 +44,33 @@ function buildInitialForm(lead) {
   };
 }
 
-function LeadFormModal({ lead, onClose, onLeadSaved }) {
+function LeadFormModal({
+  lead,
+  masterTemplates = [],
+  onClose,
+  onLeadSaved,
+}) {
   const isEditing = Boolean(lead?._id);
   const [formData, setFormData] = useState(() => buildInitialForm(lead));
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const projectTypeOptions = Array.from(
+    new Set([
+      ...masterTemplates.map((t) => t.projectType),
+      ...PROJECT_TYPE_OPTIONS,
+    ])
+  );
+
+  const getTemplateTasks = (pType) => {
+    if (!pType || pType === 'None') return [];
+    const matched = masterTemplates.find((t) => t.projectType === pType);
+    if (matched && Array.isArray(matched.stages) && matched.stages.length > 0) {
+      return matched.stages.map((s) => ({ title: s.title, completed: false }));
+    }
+    return buildDefaultTasks(pType);
+  };
 
   const handleChange = (field, value) => {
     setFormData((prev) => {
@@ -59,14 +80,14 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
         if (value === 'None') {
           next.tasks = [];
         } else if (next.status === 'Converted') {
-          next.tasks = buildDefaultTasks(value);
+          next.tasks = getTemplateTasks(value);
         }
       } else if (
         next.status === 'Converted' &&
         next.projectType !== 'None' &&
         (!Array.isArray(next.tasks) || next.tasks.length === 0)
       ) {
-        next.tasks = buildDefaultTasks(next.projectType);
+        next.tasks = getTemplateTasks(next.projectType);
       }
 
       return next;
@@ -323,7 +344,7 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
                 onChange={(e) => handleChange('projectType', e.target.value)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
               >
-                {PROJECT_TYPE_OPTIONS.map((typeOption) => (
+                {projectTypeOptions.map((typeOption) => (
                   <option key={typeOption} value={typeOption}>
                     {typeOption}
                   </option>
@@ -374,9 +395,7 @@ function LeadFormModal({ lead, onClose, onLeadSaved }) {
                   <>
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
-                        {formData.projectType === 'Mobile Application'
-                          ? 'Mobile App Delivery Checklist'
-                          : 'Website Delivery Checklist'}
+                        {formData.projectType} Delivery Checklist
                       </span>
                       <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                         {percentage}% done ({remainingTitles.length} left)

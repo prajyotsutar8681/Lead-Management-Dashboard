@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Trash2,
+  UserCheck,
+} from 'lucide-react';
 import {
   formatFollowUpDate,
   isDueToday,
@@ -53,9 +60,11 @@ function LeadsTable({
   onEditLead,
   onDeleteLead,
   onLeadUpdated,
+  onGoToClient,
   canDelete = true,
 }) {
   const [updatingId, setUpdatingId] = useState(null);
+  const [convertingId, setConvertingId] = useState(null);
   const [statusError, setStatusError] = useState(null);
   const [checklistLead, setChecklistLead] = useState(null);
 
@@ -80,6 +89,32 @@ function LeadsTable({
       );
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleConvertAndTrack = async (lead) => {
+    if (lead.status === 'Converted') {
+      onGoToClient?.(lead._id);
+      return;
+    }
+
+    setConvertingId(lead._id);
+    setStatusError(null);
+    try {
+      const response = await axios.put(`${API_BASE_URL}/${lead._id}`, {
+        status: 'Converted',
+        projectType: lead.projectType || 'Website',
+      });
+      if (onLeadUpdated && response.data) {
+        onLeadUpdated(response.data);
+        onGoToClient?.(response.data._id);
+      }
+    } catch (err) {
+      setStatusError(
+        err.response?.data?.message || 'Failed to convert lead to client.'
+      );
+    } finally {
+      setConvertingId(null);
     }
   };
 
@@ -217,6 +252,37 @@ function LeadsTable({
                     </td>
                     <td className="px-4 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={convertingId === lead._id}
+                          onClick={() => handleConvertAndTrack(lead)}
+                          title={
+                            lead.status === 'Converted'
+                              ? 'Track client progress on Client page'
+                              : 'Convert to Client and track progress'
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-60 ${
+                            lead.status === 'Converted'
+                              ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {lead.status === 'Converted' ? (
+                            <>
+                              <span>Track Client</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </>
+                          ) : (
+                            <>
+                              <UserCheck className="h-3.5 w-3.5" />
+                              <span>
+                                {convertingId === lead._id
+                                  ? 'Converting...'
+                                  : 'Convert to Client'}
+                              </span>
+                            </>
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => onEditLead(lead)}

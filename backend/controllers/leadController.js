@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Lead = require('../models/Lead');
+const MasterTemplate = require('../models/MasterTemplate');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,8 +20,17 @@ const MOBILE_APP_DELIVERY_STEPS = [
   'App Store & Play Store Deployment',
 ];
 
-const buildDefaultTasks = (projectType = 'Website') => {
-  if (projectType === 'None') return [];
+const buildDefaultTasks = async (projectType = 'Website') => {
+  if (!projectType || projectType === 'None') return [];
+
+  const template = await MasterTemplate.findOne({ projectType });
+  if (template && Array.isArray(template.stages) && template.stages.length > 0) {
+    return template.stages.map((stage) => ({
+      title: stage.title,
+      completed: false,
+    }));
+  }
+
   const steps =
     projectType === 'Mobile Application'
       ? MOBILE_APP_DELIVERY_STEPS
@@ -115,7 +125,7 @@ const createLead = async (req, res, next) => {
     const hasTasks = Array.isArray(payload.tasks) && payload.tasks.length > 0;
 
     if (status === 'Converted' && projectType !== 'None' && !hasTasks) {
-      payload.tasks = buildDefaultTasks(projectType);
+      payload.tasks = await buildDefaultTasks(projectType);
     }
 
     const lead = await Lead.create(payload);
@@ -151,7 +161,7 @@ const updateLead = async (req, res, next) => {
       nextProjectType !== 'None' &&
       currentTasks.length === 0
     ) {
-      updatePayload.tasks = buildDefaultTasks(nextProjectType);
+      updatePayload.tasks = await buildDefaultTasks(nextProjectType);
     }
 
     const updatedLead = await Lead.findByIdAndUpdate(

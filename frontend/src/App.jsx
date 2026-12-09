@@ -5,11 +5,13 @@ import {
   ArrowRight,
   BarChart3,
   CalendarClock,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
   PieChart,
   RefreshCw,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -24,6 +26,8 @@ import LeadFormModal from './components/LeadFormModal';
 import DeleteConfirmModal from './components/DeleteConfirmModal';
 import SignOutConfirmModal from './components/SignOutConfirmModal';
 import AnalyticsPage from './components/AnalyticsPage';
+import ClientsPage from './components/ClientsPage';
+import MasterPage from './components/MasterPage';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { API_BASE_URL } from './config/api';
@@ -31,20 +35,25 @@ import { normalizeToLocalMidnight } from './utils/dateUtils';
 import { getPermissions } from './utils/rbac';
 
 const API_URL = `${API_BASE_URL}/api/leads`;
+const MASTER_API_URL = `${API_BASE_URL}/api/master`;
 
 const DASHBOARD_PAGES = [
   { id: 'overview', path: '/overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'leads', path: '/leads', label: 'Leads', icon: Users },
+  { id: 'clients', path: '/clients', label: 'Clients', icon: UserCheck },
   { id: 'followups', path: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
   { id: 'analytics', path: '/analytics', label: 'Analytics', icon: PieChart },
+  { id: 'master', path: '/master', label: 'Project Stages', icon: Layers },
 ];
 
 const PATH_TO_PAGE_ID = {
   '/': 'overview',
   '/overview': 'overview',
   '/leads': 'leads',
+  '/clients': 'clients',
   '/follow-ups': 'followups',
   '/analytics': 'analytics',
+  '/master': 'master',
 };
 
 function App() {
@@ -53,10 +62,12 @@ function App() {
   const permissions = useMemo(() => getPermissions(user?.role), [user?.role]);
   const visiblePages = useMemo(
     () =>
-      DASHBOARD_PAGES.filter(
-        (page) => page.id !== 'analytics' || permissions.canViewAnalytics
-      ),
-    [permissions.canViewAnalytics]
+      DASHBOARD_PAGES.filter((page) => {
+        if (page.id === 'analytics' && !permissions.canViewAnalytics) return false;
+        if (page.id === 'master' && !permissions.canManageMaster) return false;
+        return true;
+      }),
+    [permissions.canViewAnalytics, permissions.canManageMaster]
   );
 
   const [currentPath, setCurrentPath] = useState(
@@ -65,6 +76,8 @@ function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const [leads, setLeads] = useState([]);
+  const [masterTemplates, setMasterTemplates] = useState([]);
+  const [highlightedClientId, setHighlightedClientId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -108,8 +121,20 @@ function App() {
     } else if (user && currentPath === '/analytics' && !permissions.canViewAnalytics) {
       window.history.replaceState({}, '', '/overview');
       setCurrentPath('/overview');
+    } else if (user && currentPath === '/master' && !permissions.canManageMaster) {
+      window.history.replaceState({}, '', '/overview');
+      setCurrentPath('/overview');
     }
-  }, [user, authLoading, currentPath, permissions.canViewAnalytics]);
+  }, [user, authLoading, currentPath, permissions.canViewAnalytics, permissions.canManageMaster]);
+
+  const refreshMasterTemplates = useCallback(async () => {
+    try {
+      const response = await axios.get(MASTER_API_URL);
+      setMasterTemplates(Array.isArray(response.data) ? response.data : []);
+    } catch {
+      // Keep existing templates on transient error
+    }
+  }, []);
 
   const refreshLeads = useCallback(async () => {
     setLoading(true);
@@ -193,6 +218,14 @@ function App() {
     [navigate]
   );
 
+  const handleGoToClient = useCallback(
+    (clientId) => {
+      setHighlightedClientId(clientId || null);
+      navigate('/clients');
+    },
+    [navigate]
+  );
+
   const handleConfirmSignOut = useCallback(() => {
     setIsSignOutModalOpen(false);
     logout();
@@ -201,10 +234,12 @@ function App() {
   useEffect(() => {
     if (user) {
       refreshLeads();
+      refreshMasterTemplates();
     } else {
       setLeads([]);
+      setMasterTemplates([]);
     }
-  }, [user, refreshLeads]);
+  }, [user, refreshLeads, refreshMasterTemplates]);
 
   const filteredAndSortedLeads = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -547,9 +582,20 @@ function App() {
                     onEditLead={handleOpenEditModal}
                     onDeleteLead={setDeletingLead}
                     onLeadUpdated={handleLeadUpdated}
+                    onGoToClient={handleGoToClient}
                     canDelete={permissions.canDeleteLead}
                   />
                 </div>
+              )}
+
+              {activePageId === 'clients' && (
+                <ClientsPage
+                  leads={leads}
+                  templates={masterTemplates}
+                  highlightedClientId={highlightedClientId}
+                  onLeadUpdated={handleLeadUpdated}
+                  onGoToLeads={() => navigate('/leads')}
+                />
               )}
 
               {activePageId === 'followups' && (
@@ -576,6 +622,15 @@ function App() {
                   onSelectStatus={handleSelectStatusFromDashboard}
                 />
               )}
+
+              {activePageId === 'master' && (
+                <MasterPage
+                  templates={masterTemplates}
+                  onTemplatesChanged={refreshMasterTemplates}
+                  canEdit={permissions.canManageMaster}
+                  canDelete={permissions.canDeleteLead}
+                />
+              )}
             </>
           )}
           </div>
@@ -585,6 +640,7 @@ function App() {
       {isFormModalOpen && (
         <LeadFormModal
           lead={editingLead}
+          masterTemplates={masterTemplates}
           onClose={handleCloseFormModal}
           onLeadSaved={handleLeadSaved}
         />

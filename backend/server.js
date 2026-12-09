@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const leadRoutes = require('./routes/leadRoutes');
 const authRoutes = require('./routes/authRoutes');
+const masterRoutes = require('./routes/masterRoutes');
 const { seedIfEmpty } = require('./seed');
 
 dotenv.config();
@@ -40,6 +41,7 @@ app.get('/', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadRoutes);
+app.use('/api/master', masterRoutes);
 
 // 404 handler for unknown routes
 app.use((req, res) => {

@@ -12,6 +12,7 @@ export function getPermissions(role) {
     return {
       role: 'Owner',
       canViewAnalytics: true,
+      canManageMaster: true,
       canCreateLead: true,
       canEditLead: true,
       canDeleteLead: true,
@@ -23,6 +24,7 @@ export function getPermissions(role) {
     return {
       role: 'Manager',
       canViewAnalytics: true,
+      canManageMaster: true,
       canCreateLead: true,
       canEditLead: true,
       canDeleteLead: false,
@@ -33,6 +35,7 @@ export function getPermissions(role) {
   return {
     role: 'Employee',
     canViewAnalytics: false,
+    canManageMaster: false,
     canCreateLead: true,
     canEditLead: true,
     canDeleteLead: false,

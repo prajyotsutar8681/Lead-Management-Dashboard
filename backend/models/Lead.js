@@ -38,7 +38,7 @@ const leadSchema = new mongoose.Schema(
     },
     projectType: {
       type: String,
-      enum: ['Website', 'Mobile Application', 'None'],
+      trim: true,
       default: 'Website',
     },
     notes: {
