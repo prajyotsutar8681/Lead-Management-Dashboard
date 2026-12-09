@@ -9,18 +9,18 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY));
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)));
+  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_STORAGE_KEY));
+  const [loading, setLoading] = useState(() => Boolean(sessionStorage.getItem(TOKEN_STORAGE_KEY)));
 
   const persistSession = useCallback((nextToken, nextUser) => {
-    localStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
     axios.defaults.headers.common.Authorization = `Bearer ${nextToken}`;
     setToken(nextToken);
     setUser(nextUser);
   }, []);
 
   const clearSession = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     delete axios.defaults.headers.common.Authorization;
     setToken(null);
     setUser(null);

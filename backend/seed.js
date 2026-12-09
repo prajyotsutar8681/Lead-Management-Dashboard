@@ -6,12 +6,26 @@ const User = require('./models/User');
 
 dotenv.config();
 
-const DEFAULT_DEMO_USER = {
-  name: 'Prajyot Sutar',
-  email: 'admin@stravedatech.com',
-  password: 'password123',
-  role: 'Owner',
-};
+const DEFAULT_DEMO_USERS = [
+  {
+    name: 'Prajyot Sutar (Admin)',
+    email: 'admin@stravedatech.com',
+    password: 'password123',
+    role: 'Owner',
+  },
+  {
+    name: 'Rahul Verma (Manager)',
+    email: 'manager@stravedatech.com',
+    password: 'password123',
+    role: 'Manager',
+  },
+  {
+    name: 'Sneha Patil (Employee)',
+    email: 'employee@stravedatech.com',
+    password: 'password123',
+    role: 'Employee',
+  },
+];
 
 
 const daysFromToday = (daysOffset) => {
@@ -208,10 +222,12 @@ const seedIfEmpty = async () => {
     console.log(`Auto-seeded ${sampleLeads.length} sample leads`);
   }
 
-  const userCount = await User.countDocuments();
-  if (userCount === 0) {
-    await User.create(DEFAULT_DEMO_USER);
-    console.log(`Auto-seeded default demo user: ${DEFAULT_DEMO_USER.email}`);
+  for (const demoUser of DEFAULT_DEMO_USERS) {
+    const exists = await User.findOne({ email: demoUser.email });
+    if (!exists) {
+      await User.create(demoUser);
+      console.log(`Auto-seeded demo user: ${demoUser.email} (${demoUser.role})`);
+    }
   }
 };
 
@@ -227,8 +243,10 @@ const runSeed = async () => {
     console.log(`Seeded ${sampleLeads.length} sample leads successfully`);
 
     await User.deleteMany({});
-    await User.create(DEFAULT_DEMO_USER);
-    console.log(`Seeded default demo user (${DEFAULT_DEMO_USER.email}) successfully`);
+    for (const demoUser of DEFAULT_DEMO_USERS) {
+      await User.create(demoUser);
+    }
+    console.log(`Seeded ${DEFAULT_DEMO_USERS.length} demo users (Admin, Manager, Employee) successfully`);
 
     await mongoose.connection.close();
     process.exit(0);

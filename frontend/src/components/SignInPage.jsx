@@ -14,6 +14,27 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
+const DEMO_ACCOUNTS = [
+  {
+    label: 'Admin',
+    email: 'admin@stravedatech.com',
+    password: 'password123',
+    badgeClass: 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
+  },
+  {
+    label: 'Manager',
+    email: 'manager@stravedatech.com',
+    password: 'password123',
+    badgeClass: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100',
+  },
+  {
+    label: 'Employee',
+    email: 'employee@stravedatech.com',
+    password: 'password123',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
+  },
+];
+
 function SignInPage({ onNavigate }) {
   const { login } = useAuth();
   const { theme } = useTheme();
@@ -48,6 +69,24 @@ function SignInPage({ onNavigate }) {
         err.response?.data?.message ||
           err.message ||
           'Sign in failed. Please check your credentials.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleQuickDemoSignIn = async (demo) => {
+    setEmail(demo.email);
+    setPassword(demo.password);
+    setSubmitting(true);
+    setError('');
+    try {
+      await login({ email: demo.email, password: demo.password });
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          'Sign in failed. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -210,7 +249,26 @@ function SignInPage({ onNavigate }) {
               </button>
             </form>
 
-            <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <p className="mb-2 text-center text-xs font-medium text-slate-500">
+                Quick Demo Sign-In (each tab keeps its own session)
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {DEMO_ACCOUNTS.map((demo) => (
+                  <button
+                    key={demo.label}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleQuickDemoSignIn(demo)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${demo.badgeClass}`}
+                  >
+                    {demo.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 border-t border-slate-100 pt-4 text-center text-sm text-slate-500">
               Don&apos;t have an account yet?{' '}
               <button
                 type="button"

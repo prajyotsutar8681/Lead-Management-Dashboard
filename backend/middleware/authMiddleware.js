@@ -1,12 +1,9 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-/**
- * Normalize legacy or custom role names into one of: Owner, Manager, Employee.
- */
 const normalizeRole = (role = '') => {
   const value = String(role).trim().toLowerCase();
-  if (value === 'owner') return 'Owner';
+  if (value === 'owner' || value === 'admin') return 'Owner';
   if (value === 'manager' || value === 'sales manager') return 'Manager';
   return 'Employee';
 };
