@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { useTheme } from '../context/ThemeContext';
 import TeamMemberModal from './TeamMemberModal';
 
 const TEAM_API_URL = `${API_BASE_URL}/api/team`;
@@ -22,6 +23,7 @@ function TeamManagementPage({
   masterTemplates = [],
   canDelete = false,
 }) {
+  const { theme } = useTheme();
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -107,25 +109,33 @@ function TeamManagementPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Team Management
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Manage office staff, departments, passwords, and page &amp; project
-            stage permissions
-          </p>
-        </div>
+      <div
+        className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-7`}
+      >
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Team &amp; Access Control</span>
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight">
+              Team Management
+            </h2>
+            <p className="mt-1 text-sm text-white/85">
+              Manage office staff, departments, passwords, and page &amp;
+              project stage permissions.
+            </p>
+          </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="inline-flex items-center gap-2 self-start rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Team Member</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-100 sm:self-auto"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Team Member</span>
+          </button>
+        </div>
       </div>
 
       {/* Department Filter Pills */}
