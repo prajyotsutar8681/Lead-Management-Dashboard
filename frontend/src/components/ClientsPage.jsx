@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
 import { useTheme } from '../context/ThemeContext';
+import { canToggleStage } from '../utils/rbac';
 import { buildDefaultTasks, getTaskProgress } from '../utils/websiteTasks';
 
 const LEADS_API_URL = `${API_BASE_URL}/api/leads`;
@@ -20,6 +21,7 @@ const LEADS_API_URL = `${API_BASE_URL}/api/leads`;
 function ClientsPage({
   leads = [],
   templates = [],
+  currentUser = null,
   highlightedClientId = null,
   onLeadUpdated,
   onGoToLeads,
@@ -322,16 +324,28 @@ function ClientsPage({
                   <div className="mt-4 space-y-2">
                     {client.tasks.map((task, idx) => {
                       const isBusy = updatingKey === `${client._id}-${idx}`;
+                      const allowed = canToggleStage(
+                        currentUser,
+                        client.projectType || 'Website',
+                        task.title
+                      );
                       return (
                         <button
                           key={`${client._id}-${task.title}-${idx}`}
                           type="button"
-                          disabled={Boolean(updatingKey)}
+                          disabled={Boolean(updatingKey) || !allowed}
+                          title={
+                            allowed
+                              ? 'Click to toggle stage status'
+                              : 'You do not have permission to update this stage'
+                          }
                           onClick={() => handleToggleStage(client, idx)}
-                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
-                            task.completed
-                              ? 'border-emerald-200 bg-emerald-50/60 text-slate-500'
-                              : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                          className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                            !allowed
+                              ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-400 opacity-75'
+                              : task.completed
+                                ? 'cursor-pointer border-emerald-200 bg-emerald-50/60 text-slate-500'
+                                : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-slate-300'
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
@@ -355,7 +369,11 @@ function ClientsPage({
                             </span>
                           </div>
                           <span className="text-[11px] font-semibold">
-                            {task.completed ? 'Done' : 'Pending'}
+                            {!allowed
+                              ? 'Restricted'
+                              : task.completed
+                                ? 'Done'
+                                : 'Pending'}
                           </span>
                         </button>
                       );

@@ -176,6 +176,8 @@ export const COLOR_TEMPLATES = {
         'bg-gradient-to-br from-slate-100 via-cyan-50/60 to-blue-100/50',
       master:
         'bg-gradient-to-br from-indigo-50/60 via-slate-50 to-sky-100/50',
+      team:
+        'bg-gradient-to-br from-stone-100/70 via-slate-50 to-sky-50/60',
       themes:
         'bg-gradient-to-br from-zinc-100 via-sky-50/70 to-cyan-100/50',
     },

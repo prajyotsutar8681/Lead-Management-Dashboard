@@ -11,12 +11,12 @@ import {
   Menu,
   PieChart,
   RefreshCw,
+  ShieldCheck,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import SignInPage from './components/SignInPage';
-import RegisterPage from './components/RegisterPage';
 import StatsCards from './components/StatsCards';
 import StatusChart from './components/StatusChart';
 import FollowUpPanel from './components/FollowUpPanel';
@@ -28,11 +28,12 @@ import SignOutConfirmModal from './components/SignOutConfirmModal';
 import AnalyticsPage from './components/AnalyticsPage';
 import ClientsPage from './components/ClientsPage';
 import MasterPage from './components/MasterPage';
+import TeamManagementPage from './components/TeamManagementPage';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { API_BASE_URL } from './config/api';
 import { normalizeToLocalMidnight } from './utils/dateUtils';
-import { getPermissions } from './utils/rbac';
+import { canAccessPage, getPermissions } from './utils/rbac';
 
 const API_URL = `${API_BASE_URL}/api/leads`;
 const MASTER_API_URL = `${API_BASE_URL}/api/master`;
@@ -44,6 +45,7 @@ const DASHBOARD_PAGES = [
   { id: 'followups', path: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
   { id: 'analytics', path: '/analytics', label: 'Analytics', icon: PieChart },
   { id: 'master', path: '/master', label: 'Project Stages', icon: Layers },
+  { id: 'team', path: '/team', label: 'Team Management', icon: ShieldCheck },
 ];
 
 const PATH_TO_PAGE_ID = {
@@ -54,6 +56,7 @@ const PATH_TO_PAGE_ID = {
   '/follow-ups': 'followups',
   '/analytics': 'analytics',
   '/master': 'master',
+  '/team': 'team',
 };
 
 function App() {
@@ -61,13 +64,8 @@ function App() {
   const { theme } = useTheme();
   const permissions = useMemo(() => getPermissions(user?.role), [user?.role]);
   const visiblePages = useMemo(
-    () =>
-      DASHBOARD_PAGES.filter((page) => {
-        if (page.id === 'analytics' && !permissions.canViewAnalytics) return false;
-        if (page.id === 'master' && !permissions.canManageMaster) return false;
-        return true;
-      }),
-    [permissions.canViewAnalytics, permissions.canManageMaster]
+    () => DASHBOARD_PAGES.filter((page) => canAccessPage(user, page.id)),
+    [user]
   );
 
   const [currentPath, setCurrentPath] = useState(
@@ -112,20 +110,22 @@ function App() {
   // Keep URL aligned with auth state
   useEffect(() => {
     if (authLoading) return;
-    if (!user && currentPath !== '/login' && currentPath !== '/register') {
+    if (!user && currentPath !== '/login') {
       window.history.replaceState({}, '', '/login');
       setCurrentPath('/login');
     } else if (user && (currentPath === '/login' || currentPath === '/register' || currentPath === '/')) {
-      window.history.replaceState({}, '', '/overview');
-      setCurrentPath('/overview');
-    } else if (user && currentPath === '/analytics' && !permissions.canViewAnalytics) {
-      window.history.replaceState({}, '', '/overview');
-      setCurrentPath('/overview');
-    } else if (user && currentPath === '/master' && !permissions.canManageMaster) {
-      window.history.replaceState({}, '', '/overview');
-      setCurrentPath('/overview');
+      const firstPage = visiblePages[0]?.path || '/overview';
+      window.history.replaceState({}, '', firstPage);
+      setCurrentPath(firstPage);
+    } else if (user) {
+      const targetPageId = PATH_TO_PAGE_ID[currentPath];
+      if (targetPageId && !canAccessPage(user, targetPageId)) {
+        const fallback = visiblePages[0]?.path || '/overview';
+        window.history.replaceState({}, '', fallback);
+        setCurrentPath(fallback);
+      }
     }
-  }, [user, authLoading, currentPath, permissions.canViewAnalytics, permissions.canManageMaster]);
+  }, [user, authLoading, currentPath, visiblePages]);
 
   const refreshMasterTemplates = useCallback(async () => {
     try {
@@ -292,10 +292,7 @@ function App() {
   }
 
   if (!user) {
-    if (currentPath === '/register') {
-      return <RegisterPage onNavigate={navigate} />;
-    }
-    return <SignInPage onNavigate={navigate} />;
+    return <SignInPage />;
   }
 
   const activePageId = PATH_TO_PAGE_ID[currentPath] || 'overview';
@@ -592,6 +589,7 @@ function App() {
                 <ClientsPage
                   leads={leads}
                   templates={masterTemplates}
+                  currentUser={user}
                   highlightedClientId={highlightedClientId}
                   onLeadUpdated={handleLeadUpdated}
                   onGoToLeads={() => navigate('/leads')}
@@ -628,6 +626,13 @@ function App() {
                   templates={masterTemplates}
                   onTemplatesChanged={refreshMasterTemplates}
                   canEdit={permissions.canManageMaster}
+                  canDelete={permissions.canDeleteLead}
+                />
+              )}
+
+              {activePageId === 'team' && (
+                <TeamManagementPage
+                  masterTemplates={masterTemplates}
                   canDelete={permissions.canDeleteLead}
                 />
               )}

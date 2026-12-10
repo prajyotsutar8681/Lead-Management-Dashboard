@@ -13,6 +13,7 @@ export function getPermissions(role) {
       role: 'Owner',
       canViewAnalytics: true,
       canManageMaster: true,
+      canManageTeam: true,
       canCreateLead: true,
       canEditLead: true,
       canDeleteLead: true,
@@ -25,6 +26,7 @@ export function getPermissions(role) {
       role: 'Manager',
       canViewAnalytics: true,
       canManageMaster: true,
+      canManageTeam: true,
       canCreateLead: true,
       canEditLead: true,
       canDeleteLead: false,
@@ -36,9 +38,44 @@ export function getPermissions(role) {
     role: 'Employee',
     canViewAnalytics: false,
     canManageMaster: false,
+    canManageTeam: false,
     canCreateLead: true,
     canEditLead: true,
     canDeleteLead: false,
-    summary: 'Limited (No Delete / Analytics)',
+    summary: 'Limited Access',
   };
+}
+
+export function canAccessPage(user, pageId) {
+  if (!user) return false;
+  const role = normalizeRole(user.role);
+  if (role === 'Owner') return true;
+
+  if (Array.isArray(user.pagePermissions) && user.pagePermissions.length > 0) {
+    return user.pagePermissions.includes(pageId);
+  }
+
+  const perms = getPermissions(role);
+  if (pageId === 'analytics') return perms.canViewAnalytics;
+  if (pageId === 'master') return perms.canManageMaster;
+  if (pageId === 'team') return perms.canManageTeam;
+  return true;
+}
+
+export function canToggleStage(user, projectType, stageTitle) {
+  if (!user) return false;
+  const role = normalizeRole(user.role);
+  if (role === 'Owner') return true;
+
+  const stagePerms = user.stagePermissions;
+  if (!stagePerms || typeof stagePerms !== 'object') return true;
+
+  const typeKey = projectType || 'Website';
+  if (!Object.prototype.hasOwnProperty.call(stagePerms, typeKey)) {
+    return true;
+  }
+
+  const allowed = stagePerms[typeKey];
+  if (!Array.isArray(allowed)) return false;
+  return allowed.includes(stageTitle);
 }

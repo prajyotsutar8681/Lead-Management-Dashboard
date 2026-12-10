@@ -8,12 +8,30 @@ const generateToken = (userId) =>
   jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
 
-const formatUser = (user) => ({
-  id: user._id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-});
+const formatUser = (user) => {
+  const stagePerms =
+    user.stagePermissions instanceof Map
+      ? Object.fromEntries(user.stagePermissions)
+      : user.stagePermissions || {};
+
+  return {
+    id: user._id,
+    employeeId: user.employeeId || '',
+    name: user.name,
+    firstName: user.firstName || user.name?.split(' ')[0] || '',
+    lastName: user.lastName || user.name?.split(' ').slice(1).join(' ') || '',
+    email: user.email,
+    phone: user.phone || '',
+    role: user.role,
+    designation: user.designation || user.role,
+    department: user.department || 'Sales',
+    status: user.status || 'Active',
+    pagePermissions: Array.isArray(user.pagePermissions)
+      ? user.pagePermissions
+      : ['overview', 'leads', 'clients', 'followups'],
+    stagePermissions: stagePerms,
+  };
+};
 
 
 const registerUser = async (req, res, next) => {
@@ -59,15 +77,28 @@ const registerUser = async (req, res, next) => {
 
 const loginUser = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, phone, identifier, password } = req.body;
+    const loginId = String(identifier || email || phone || '').trim();
 
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required' });
+    if (!loginId || !password) {
+      return res
+        .status(400)
+        .json({ message: 'Phone or email and password are required' });
     }
 
-    const user = await User.findOne({ email: String(email).trim().toLowerCase() });
+    const normalized = loginId.toLowerCase();
+    const user = await User.findOne({
+      $or: [{ email: normalized }, { phone: loginId }],
+    });
+
     if (!user || !(await user.matchPassword(String(password)))) {
-      return res.status(401).json({ message: 'Invalid email or password' });
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
+    if (user.status === 'Inactive') {
+      return res
+        .status(403)
+        .json({ message: 'Your account is inactive. Contact Admin.' });
     }
 
     res.status(200).json({

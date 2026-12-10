@@ -34,22 +34,100 @@ const DEFAULT_MASTER_TEMPLATES = [
 
 const DEFAULT_DEMO_USERS = [
   {
-    name: 'Prajyot Sutar (Admin)',
+    employeeId: 'EMP-101',
+    name: 'Prajyot Sutar',
+    firstName: 'Prajyot',
+    lastName: 'Sutar',
     email: 'admin@stravedatech.com',
+    phone: '9876543210',
     password: 'password123',
     role: 'Owner',
+    designation: 'Founder & Admin',
+    department: 'Management',
+    status: 'Active',
+    pagePermissions: [
+      'overview',
+      'leads',
+      'clients',
+      'followups',
+      'analytics',
+      'master',
+      'team',
+    ],
+    stagePermissions: {
+      Website: [
+        'Requirement & Content Collection',
+        'Domain & Hosting Setup',
+        'UI/UX Design Approval',
+        'Development & Integration',
+        'Testing & Final Launch',
+      ],
+      'Mobile Application': [
+        'Requirement & Feature Specification',
+        'UI/UX Wireframes & Prototype Approval',
+        'Frontend & API Integration',
+        'Device Testing & QA',
+        'App Store & Play Store Deployment',
+      ],
+    },
   },
   {
-    name: 'Rahul Verma (Manager)',
+    employeeId: 'EMP-102',
+    name: 'Rahul Verma',
+    firstName: 'Rahul',
+    lastName: 'Verma',
     email: 'manager@stravedatech.com',
+    phone: '9876543211',
     password: 'password123',
     role: 'Manager',
+    designation: 'Project Manager',
+    department: 'Manager',
+    status: 'Active',
+    pagePermissions: [
+      'overview',
+      'leads',
+      'clients',
+      'followups',
+      'analytics',
+      'master',
+      'team',
+    ],
+    stagePermissions: {
+      Website: [
+        'Requirement & Content Collection',
+        'Domain & Hosting Setup',
+        'UI/UX Design Approval',
+        'Development & Integration',
+        'Testing & Final Launch',
+      ],
+      'Mobile Application': [
+        'Requirement & Feature Specification',
+        'UI/UX Wireframes & Prototype Approval',
+        'Frontend & API Integration',
+        'Device Testing & QA',
+      ],
+    },
   },
   {
-    name: 'Sneha Patil (Employee)',
+    employeeId: 'EMP-103',
+    name: 'Sneha Patil',
+    firstName: 'Sneha',
+    lastName: 'Patil',
     email: 'employee@stravedatech.com',
+    phone: '9876543212',
     password: 'password123',
     role: 'Employee',
+    designation: 'Sales Executive',
+    department: 'Sales',
+    status: 'Active',
+    pagePermissions: ['overview', 'leads', 'clients', 'followups'],
+    stagePermissions: {
+      Website: ['Requirement & Content Collection', 'UI/UX Design Approval'],
+      'Mobile Application': [
+        'Requirement & Feature Specification',
+        'UI/UX Wireframes & Prototype Approval',
+      ],
+    },
   },
 ];
 
@@ -253,6 +331,16 @@ const seedIfEmpty = async () => {
     if (!exists) {
       await User.create(demoUser);
       console.log(`Auto-seeded demo user: ${demoUser.email} (${demoUser.role})`);
+    } else if (!exists.employeeId) {
+      exists.employeeId = demoUser.employeeId;
+      exists.firstName = demoUser.firstName;
+      exists.lastName = demoUser.lastName;
+      exists.phone = demoUser.phone;
+      exists.designation = demoUser.designation;
+      exists.department = demoUser.department;
+      exists.pagePermissions = demoUser.pagePermissions;
+      exists.stagePermissions = demoUser.stagePermissions;
+      await exists.save();
     }
   }
 

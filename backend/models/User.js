@@ -3,10 +3,25 @@ const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema(
   {
+    employeeId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     name: {
       type: String,
       required: [true, 'Name is required'],
       trim: true,
+    },
+    firstName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    lastName: {
+      type: String,
+      trim: true,
+      default: '',
     },
     email: {
       type: String,
@@ -15,6 +30,11 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -22,7 +42,31 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      default: 'Sales Executive',
+      default: 'Employee',
+    },
+    designation: {
+      type: String,
+      trim: true,
+      default: 'Team Member',
+    },
+    department: {
+      type: String,
+      trim: true,
+      default: 'Sales',
+    },
+    status: {
+      type: String,
+      enum: ['Active', 'Inactive'],
+      default: 'Active',
+    },
+    pagePermissions: {
+      type: [String],
+      default: ['overview', 'leads', 'clients', 'followups'],
+    },
+    stagePermissions: {
+      type: Map,
+      of: [String],
+      default: {},
     },
   },
   {

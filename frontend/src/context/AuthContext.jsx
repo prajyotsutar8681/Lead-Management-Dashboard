@@ -63,9 +63,11 @@ export function AuthProvider({ children }) {
   }, [token, clearSession]);
 
   const login = useCallback(
-    async ({ email, password }) => {
+    async ({ identifier, email, password }) => {
+      const loginId = identifier || email;
       const response = await axios.post(`${AUTH_API_URL}/login`, {
-        email,
+        identifier: loginId,
+        email: loginId,
         password,
       });
       persistSession(response.data.token, response.data.user);
