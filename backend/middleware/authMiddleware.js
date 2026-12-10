@@ -10,6 +10,9 @@ const normalizeRole = (role = '') => {
 
 /**
  * Verify JWT Bearer token and attach the authenticated user to req.user.
+ * 
+ * 
+ * 
  */
 const protect = async (req, res, next) => {
   try {

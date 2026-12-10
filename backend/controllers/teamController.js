@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { normalizeRole } = require('../middleware/authMiddleware');
 const User = require('../models/User');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -93,6 +94,27 @@ const createTeamMember = async (req, res, next) => {
         .json({ message: 'A team member with this email already exists' });
     }
 
+    const actorRole = normalizeRole(req.user?.role);
+    const requestedRole = String(role || 'Employee').trim();
+    if (actorRole !== 'Owner' && normalizeRole(requestedRole) !== 'Employee') {
+      return res.status(403).json({
+        message: 'Only Admin / Owner can assign elevated access roles.',
+      });
+    }
+    if (
+      requestedRole.toLowerCase() === 'owner' ||
+      requestedRole.toLowerCase() === 'admin'
+    ) {
+      const existingAdmin = await User.findOne({
+        role: { $in: ['Owner', 'Admin', 'owner', 'admin'] },
+      });
+      if (existingAdmin) {
+        return res.status(400).json({
+          message: 'Only one Admin / Owner account is allowed.',
+        });
+      }
+    }
+
     let finalEmpId = String(employeeId || '').trim();
     if (!finalEmpId) {
       const count = await User.countDocuments();
@@ -179,7 +201,30 @@ const updateTeamMember = async (req, res, next) => {
 
     if (employeeId !== undefined) member.employeeId = String(employeeId).trim();
     if (phone !== undefined) member.phone = String(phone).trim();
-    if (role !== undefined) member.role = String(role).trim();
+    const actorRole = normalizeRole(req.user?.role);
+    if (role !== undefined && String(role).trim() !== member.role) {
+      if (actorRole !== 'Owner') {
+        return res.status(403).json({
+          message: 'Only Admin / Owner can change access roles.',
+        });
+      }
+      const nextRole = String(role).trim();
+      if (
+        nextRole.toLowerCase() === 'owner' ||
+        nextRole.toLowerCase() === 'admin'
+      ) {
+        const existingAdmin = await User.findOne({
+          _id: { $ne: member._id },
+          role: { $in: ['Owner', 'Admin', 'owner', 'admin'] },
+        });
+        if (existingAdmin) {
+          return res.status(400).json({
+            message: 'Only one Admin / Owner account is allowed.',
+          });
+        }
+      }
+      member.role = nextRole;
+    }
     if (designation !== undefined)
       member.designation = String(designation).trim();
     if (department !== undefined)

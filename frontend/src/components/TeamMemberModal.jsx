@@ -87,6 +87,7 @@ function buildInitialState(member, masterTemplates) {
 function TeamMemberModal({
   member,
   masterTemplates = [],
+  canChangeRole = false,
   onClose,
   onSaved,
 }) {
@@ -460,22 +461,27 @@ function TeamMemberModal({
                       className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold tracking-wide text-slate-600 uppercase">
-                      Access Role
-                    </label>
-                    <select
-                      value={formData.role}
-                      onChange={(e) => handleField('role', e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-                    >
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r} value={r}>
-                          {r === 'Owner' ? 'Owner / Admin (Full Access)' : r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {canChangeRole && (
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                        Access Role
+                      </label>
+                      <select
+                        value={formData.role}
+                        onChange={(e) => handleField('role', e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                      >
+                        {(isEditing && formData.role === 'Owner'
+                          ? ['Owner', ...ROLE_OPTIONS.filter((r) => r !== 'Owner')]
+                          : ROLE_OPTIONS.filter((r) => r !== 'Owner')
+                        ).map((r) => (
+                          <option key={r} value={r}>
+                            {r === 'Owner' ? 'Owner / Admin (Full Access)' : r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

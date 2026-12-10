@@ -22,6 +22,7 @@ const DEPARTMENTS = [
 function TeamManagementPage({
   masterTemplates = [],
   canDelete = false,
+  canChangeRole = false,
 }) {
   const { theme } = useTheme();
   const [members, setMembers] = useState([]);
@@ -284,6 +285,7 @@ function TeamManagementPage({
         <TeamMemberModal
           member={editingMember}
           masterTemplates={masterTemplates}
+          canChangeRole={canChangeRole}
           onClose={() => setModalOpen(false)}
           onSaved={handleSaved}
         />

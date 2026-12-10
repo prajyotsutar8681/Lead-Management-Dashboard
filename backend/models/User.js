@@ -61,7 +61,7 @@ const userSchema = new mongoose.Schema(
     },
     pagePermissions: {
       type: [String],
-      default: ['overview', 'leads', 'clients', 'followups'],
+      default: undefined,
     },
     stagePermissions: {
       type: Map,

@@ -69,7 +69,7 @@ function SignInPage() {
     setError('');
 
     try {
-      await login({ identifier: trimmed, password });
+      await login({ identifier: trimmed, password, portalType });
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -88,7 +88,11 @@ function SignInPage() {
     setSubmitting(true);
     setError('');
     try {
-      await login({ identifier: demo.identifier, password: demo.password });
+      await login({
+        identifier: demo.identifier,
+        password: demo.password,
+        portalType: demo.portal,
+      });
     } catch (err) {
       setError(
         err.response?.data?.message ||

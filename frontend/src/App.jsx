@@ -634,6 +634,7 @@ function App() {
                 <TeamManagementPage
                   masterTemplates={masterTemplates}
                   canDelete={permissions.canDeleteLead}
+                  canChangeRole={permissions.role === 'Owner'}
                 />
               )}
             </>

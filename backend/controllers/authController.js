@@ -26,9 +26,10 @@ const formatUser = (user) => {
     designation: user.designation || user.role,
     department: user.department || 'Sales',
     status: user.status || 'Active',
-    pagePermissions: Array.isArray(user.pagePermissions)
-      ? user.pagePermissions
-      : ['overview', 'leads', 'clients', 'followups'],
+    pagePermissions:
+      Array.isArray(user.pagePermissions) && user.pagePermissions.length > 0
+        ? user.pagePermissions
+        : null,
     stagePermissions: stagePerms,
   };
 };
@@ -77,7 +78,7 @@ const registerUser = async (req, res, next) => {
 
 const loginUser = async (req, res, next) => {
   try {
-    const { email, phone, identifier, password } = req.body;
+    const { email, phone, identifier, password, portalType } = req.body;
     const loginId = String(identifier || email || phone || '').trim();
 
     if (!loginId || !password) {
@@ -99,6 +100,21 @@ const loginUser = async (req, res, next) => {
       return res
         .status(403)
         .json({ message: 'Your account is inactive. Contact Admin.' });
+    }
+
+    const roleLower = String(user.role || '').trim().toLowerCase();
+    const isAdminAccount = roleLower === 'owner' || roleLower === 'admin';
+
+    if (portalType === 'Admin' && !isAdminAccount) {
+      return res.status(403).json({
+        message: 'This account is not an Admin. Please select the Employee tab to sign in.',
+      });
+    }
+
+    if (portalType === 'Employee' && isAdminAccount) {
+      return res.status(403).json({
+        message: 'Admin/Owner accounts must sign in using the Admin tab.',
+      });
     }
 
     res.status(200).json({
