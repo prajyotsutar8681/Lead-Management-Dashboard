@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BarChart3,
   CalendarClock,
+  ClipboardList,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -29,6 +30,7 @@ import AnalyticsPage from './components/AnalyticsPage';
 import ClientsPage from './components/ClientsPage';
 import MasterPage from './components/MasterPage';
 import TeamManagementPage from './components/TeamManagementPage';
+import TasksPage from './components/TasksPage';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { API_BASE_URL } from './config/api';
@@ -42,6 +44,7 @@ const DASHBOARD_PAGES = [
   { id: 'overview', path: '/overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'leads', path: '/leads', label: 'Leads', icon: Users },
   { id: 'clients', path: '/clients', label: 'Clients', icon: UserCheck },
+  { id: 'tasks', path: '/tasks', label: 'Tasks', icon: ClipboardList },
   { id: 'followups', path: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
   { id: 'analytics', path: '/analytics', label: 'Analytics', icon: PieChart },
   { id: 'master', path: '/master', label: 'Project Stages', icon: Layers },
@@ -53,6 +56,7 @@ const PATH_TO_PAGE_ID = {
   '/overview': 'overview',
   '/leads': 'leads',
   '/clients': 'clients',
+  '/tasks': 'tasks',
   '/follow-ups': 'followups',
   '/analytics': 'analytics',
   '/master': 'master',
@@ -594,6 +598,10 @@ function App() {
                   onLeadUpdated={handleLeadUpdated}
                   onGoToLeads={() => navigate('/leads')}
                 />
+              )}
+
+              {activePageId === 'tasks' && (
+                <TasksPage user={user} leads={leads} />
               )}
 
               {activePageId === 'followups' && (

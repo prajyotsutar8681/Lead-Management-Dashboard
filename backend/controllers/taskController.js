@@ -1,0 +1,185 @@
+const mongoose = require('mongoose');
+const Task = require('../models/Task');
+const User = require('../models/User');
+const { normalizeRole } = require('../middleware/authMiddleware');
+
+/**
+ * @desc    Get tasks (all tasks for Owner/Manager, assigned tasks for Employee)
+ * @route   GET /api/tasks
+ */
+const getTasks = async (req, res, next) => {
+  try {
+    const role = normalizeRole(req.user?.role);
+    const filter = role === 'Owner' ? {} : { assignedTo: req.user._id };
+
+    const tasks = await Task.find(filter)
+      .populate('assignedTo', 'name email employeeId designation department role')
+      .populate('assignedBy', 'name email role')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(tasks);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get existing employees available for task assignment
+ * @route   GET /api/tasks/employees
+ */
+const getAssignableEmployees = async (req, res, next) => {
+  try {
+    const users = await User.find({ status: { $ne: 'Inactive' } })
+      .select('name email employeeId designation department role')
+      .sort({ name: 1 });
+
+    const employees = users.filter((u) => normalizeRole(u.role) !== 'Owner');
+    res.status(200).json(employees);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Assign a new project-related task to an existing employee
+ * @route   POST /api/tasks
+ */
+const createTask = async (req, res, next) => {
+  try {
+    const {
+      title,
+      projectName,
+      clientLead,
+      assignedTo,
+      givenDate,
+      deadline,
+      adminNote,
+    } = req.body;
+
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ message: 'Task title is required' });
+    }
+
+    if (!assignedTo || !mongoose.Types.ObjectId.isValid(assignedTo)) {
+      return res.status(400).json({ message: 'Please select an existing employee' });
+    }
+
+    const employee = await User.findById(assignedTo);
+    if (!employee) {
+      return res.status(404).json({ message: 'Selected employee not found' });
+    }
+
+    if (!givenDate || !deadline) {
+      return res
+        .status(400)
+        .json({ message: 'Given date and task deadline are required' });
+    }
+
+    const task = await Task.create({
+      title: String(title).trim(),
+      projectName: String(projectName || '').trim(),
+      clientLead:
+        clientLead && mongoose.Types.ObjectId.isValid(clientLead)
+          ? clientLead
+          : null,
+      assignedTo: employee._id,
+      assignedBy: req.user._id,
+      givenDate: new Date(givenDate),
+      deadline: new Date(deadline),
+      adminNote: String(adminNote || '').trim(),
+    });
+
+    const populated = await Task.findById(task._id)
+      .populate('assignedTo', 'name email employeeId designation department role')
+      .populate('assignedBy', 'name email role');
+
+    res.status(201).json(populated);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Employee submits progress percentage and note for a task
+ * @route   PUT /api/tasks/:id/progress
+ */
+const submitTaskProgress = async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid task ID' });
+    }
+
+    const task = await Task.findById(req.params.id);
+    if (!task) {
+      return res.status(404).json({ message: 'Task not found' });
+    }
+
+    const role = normalizeRole(req.user?.role);
+    const isAssignee = String(task.assignedTo) === String(req.user._id);
+    if (!isAssignee && role !== 'Owner') {
+      return res.status(403).json({
+        message: 'You can only update progress on tasks assigned to you',
+      });
+    }
+
+    const rawProgress = Number(req.body.progress);
+    if (Number.isNaN(rawProgress) || rawProgress < 0 || rawProgress > 100) {
+      return res
+        .status(400)
+        .json({ message: 'Progress must be between 0 and 100' });
+    }
+
+    const progress = Math.round(rawProgress);
+    task.progress = progress;
+    task.status =
+      progress === 100
+        ? 'Completed'
+        : progress > 0
+          ? 'In Progress'
+          : 'Pending';
+
+    if (req.body.employeeNote !== undefined) {
+      task.employeeNote = String(req.body.employeeNote).trim();
+    }
+    task.submittedAt = new Date();
+
+    await task.save();
+
+    const populated = await Task.findById(task._id)
+      .populate('assignedTo', 'name email employeeId designation department role')
+      .populate('assignedBy', 'name email role');
+
+    res.status(200).json(populated);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Delete a task (Owner only)
+ * @route   DELETE /api/tasks/:id
+ */
+const deleteTask = async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid task ID' });
+    }
+
+    const deleted = await Task.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Task not found' });
+    }
+
+    res.status(200).json({ message: 'Task deleted', id: req.params.id });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  getTasks,
+  getAssignableEmployees,
+  createTask,
+  submitTaskProgress,
+  deleteTask,
+};

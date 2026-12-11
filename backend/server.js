@@ -6,6 +6,7 @@ const leadRoutes = require('./routes/leadRoutes');
 const authRoutes = require('./routes/authRoutes');
 const masterRoutes = require('./routes/masterRoutes');
 const teamRoutes = require('./routes/teamRoutes');
+const taskRoutes = require('./routes/taskRoutes');
 const { seedIfEmpty } = require('./seed');
 
 dotenv.config();
@@ -44,6 +45,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/leads', leadRoutes);
 app.use('/api/master', masterRoutes);
 app.use('/api/team', teamRoutes);
+app.use('/api/tasks', taskRoutes);
 
 // 404 handler for unknown routes
 app.use((req, res) => {

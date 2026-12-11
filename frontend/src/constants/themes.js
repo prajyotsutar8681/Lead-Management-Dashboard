@@ -170,6 +170,8 @@ export const COLOR_TEMPLATES = {
         'bg-gradient-to-br from-zinc-100/80 via-slate-50 to-sky-100/50',
       clients:
         'bg-gradient-to-br from-emerald-50/60 via-slate-50 to-cyan-50/70',
+      tasks:
+        'bg-gradient-to-br from-sky-50/70 via-slate-50 to-indigo-50/60',
       followups:
         'bg-gradient-to-br from-sky-50/80 via-slate-100/70 to-indigo-50/60',
       analytics:

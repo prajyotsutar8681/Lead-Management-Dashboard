@@ -48,6 +48,7 @@ export function getPermissions(role) {
 
 export function canAccessPage(user, pageId) {
   if (!user) return false;
+  if (pageId === 'tasks') return true;
   const role = normalizeRole(user.role);
   if (role === 'Owner') return true;
 
