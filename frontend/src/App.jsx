@@ -309,9 +309,9 @@ function App() {
     <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
       {/* Desktop Sidebar (fixed height, never scrolls with dashboard) */}
       <aside
-        className={`hidden h-full w-64 shrink-0 flex-col border-r ${theme.sidebarBg} ${theme.sidebarBorder} lg:flex`}
+        className={`hidden h-full w-64 shrink-0 flex-col overflow-hidden border-r ${theme.sidebarBg} ${theme.sidebarBorder} lg:flex`}
       >
-        <div className="flex items-center gap-3 px-6 py-5">
+        <div className="flex shrink-0 items-center gap-3 px-6 py-4">
           <div
             className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${theme.swatch} text-white shadow-sm`}
           >
@@ -323,7 +323,10 @@ function App() {
           </div>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 space-y-1.5 px-3 py-4">
+        <nav
+          aria-label="Main navigation"
+          className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3"
+        >
           {visiblePages.map((item) => {
             const Icon = item.icon;
             const isActive = item.id === activePageId;
@@ -343,7 +346,7 @@ function App() {
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-4">
+        <div className="shrink-0 border-t border-white/10 p-3.5">
           <div className="mb-3 rounded-xl bg-white/5 px-3.5 py-2.5">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs opacity-75">
@@ -369,9 +372,9 @@ function App() {
             onClick={() => setMobileNavOpen(false)}
           />
           <aside
-            className={`relative z-10 flex w-72 flex-col ${theme.sidebarBg}`}
+            className={`relative z-10 flex h-full w-72 flex-col overflow-hidden ${theme.sidebarBg}`}
           >
-            <div className="flex items-center justify-between px-5 py-4">
+            <div className="flex shrink-0 items-center justify-between px-5 py-4">
               <div className="flex items-center gap-2.5">
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${theme.swatch} text-white`}
@@ -390,7 +393,7 @@ function App() {
               </button>
             </div>
 
-            <nav className="flex-1 space-y-1.5 px-3 py-3">
+            <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3">
               {visiblePages.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.id === activePageId;
@@ -410,7 +413,7 @@ function App() {
               })}
             </nav>
 
-            <div className="border-t border-white/10 p-4">
+            <div className="shrink-0 border-t border-white/10 p-3.5">
               <button
                 type="button"
                 onClick={() => {

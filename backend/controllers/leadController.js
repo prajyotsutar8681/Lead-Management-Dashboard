@@ -50,10 +50,6 @@ const isValidObjectId = (id, res) => {
   return true;
 };
 
-/**
- * @desc    Get all leads (supports optional search, status, and source filters)
- * @route   GET /api/leads
- */
 const getLeads = async (req, res, next) => {
   try {
     const { search, status, source } = req.query;
@@ -84,10 +80,7 @@ const getLeads = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get a single lead by ID
- * @route   GET /api/leads/:id
- */
+
 const getLeadById = async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id, res)) return;

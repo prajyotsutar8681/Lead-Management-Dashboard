@@ -13,7 +13,7 @@ dotenv.config();
 
 const app = express();
 
-// Middleware
+
 app.use(cors());
 app.use(express.json());
 
@@ -47,12 +47,10 @@ app.use('/api/master', masterRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/tasks', taskRoutes);
 
-// 404 handler for unknown routes
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.originalUrl}` });
 });
 
-// Centralized error handling middleware
 app.use((err, req, res, next) => {
   if (err.name === 'ValidationError') {
     const messages = Object.values(err.errors).map((e) => e.message);
