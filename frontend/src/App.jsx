@@ -31,14 +31,16 @@ import ClientsPage from './components/ClientsPage';
 import MasterPage from './components/MasterPage';
 import TeamManagementPage from './components/TeamManagementPage';
 import TasksPage from './components/TasksPage';
+import NotificationBell from './components/NotificationBell';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { API_BASE_URL } from './config/api';
-import { normalizeToLocalMidnight } from './utils/dateUtils';
+import { isDueToday, isOverdue, normalizeToLocalMidnight } from './utils/dateUtils';
 import { canAccessPage, getPermissions } from './utils/rbac';
 
 const API_URL = `${API_BASE_URL}/api/leads`;
 const MASTER_API_URL = `${API_BASE_URL}/api/master`;
+const TASKS_API_URL = `${API_BASE_URL}/api/tasks`;
 
 const DASHBOARD_PAGES = [
   { id: 'overview', path: '/overview', label: 'Overview', icon: LayoutDashboard },
@@ -78,6 +80,7 @@ function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const [leads, setLeads] = useState([]);
+  const [tasksList, setTasksList] = useState([]);
   const [masterTemplates, setMasterTemplates] = useState([]);
   const [highlightedClientId, setHighlightedClientId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -137,6 +140,15 @@ function App() {
       setMasterTemplates(Array.isArray(response.data) ? response.data : []);
     } catch {
       // Keep existing templates on transient error
+    }
+  }, []);
+
+  const refreshTasks = useCallback(async () => {
+    try {
+      const response = await axios.get(TASKS_API_URL);
+      setTasksList(Array.isArray(response.data) ? response.data : []);
+    } catch {
+      // Keep existing tasks on transient error
     }
   }, []);
 
@@ -239,11 +251,137 @@ function App() {
     if (user) {
       refreshLeads();
       refreshMasterTemplates();
+      refreshTasks();
     } else {
       setLeads([]);
       setMasterTemplates([]);
+      setTasksList([]);
     }
-  }, [user, refreshLeads, refreshMasterTemplates]);
+  }, [user, refreshLeads, refreshMasterTemplates, refreshTasks]);
+
+  const notificationSummary = useMemo(() => {
+    const currentUserId = String(user?.id || user?._id || '');
+    const myPendingTasks = tasksList.filter(
+      (t) =>
+        String(t.assignedTo?._id || t.assignedTo) === currentUserId &&
+        t.status !== 'Completed'
+    );
+    const overdueTasks = myPendingTasks.filter((t) => {
+      if (!t.deadline) return false;
+      const d = new Date(t.deadline);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      d.setHours(0, 0, 0, 0);
+      return d < today;
+    });
+
+    const overdueFollowUps = leads.filter((l) =>
+      isOverdue(l.nextFollowUp, l.status)
+    );
+    const dueTodayFollowUps = leads.filter((l) =>
+      isDueToday(l.nextFollowUp, l.status)
+    );
+    const newLeads = leads.filter((l) => l.status === 'New');
+    const activeClientsWithPendingStages = leads.filter(
+      (l) =>
+        l.status === 'Converted' &&
+        Array.isArray(l.tasks) &&
+        l.tasks.some((st) => !st.completed)
+    );
+
+    const items = [];
+    if (myPendingTasks.length > 0) {
+      items.push({
+        id: 'notif-tasks',
+        type: 'task',
+        title: `${myPendingTasks.length} Assigned Task${
+          myPendingTasks.length === 1 ? '' : 's'
+        } Pending`,
+        subtitle:
+          overdueTasks.length > 0
+            ? `${overdueTasks.length} overdue — review in My Tasks`
+            : 'Update your progress & submit note',
+        count: myPendingTasks.length,
+        path: '/tasks',
+      });
+    }
+    if (overdueFollowUps.length > 0) {
+      items.push({
+        id: 'notif-overdue',
+        type: 'overdue',
+        title: `${overdueFollowUps.length} Overdue Follow-Up${
+          overdueFollowUps.length === 1 ? '' : 's'
+        }`,
+        subtitle: 'Leads past their scheduled follow-up date',
+        count: overdueFollowUps.length,
+        path: '/follow-ups',
+      });
+    }
+    if (dueTodayFollowUps.length > 0) {
+      items.push({
+        id: 'notif-today',
+        type: 'today',
+        title: `${dueTodayFollowUps.length} Follow-Up${
+          dueTodayFollowUps.length === 1 ? '' : 's'
+        } Due Today`,
+        subtitle: 'Scheduled for outreach today',
+        count: dueTodayFollowUps.length,
+        path: '/follow-ups',
+      });
+    }
+    if (newLeads.length > 0) {
+      items.push({
+        id: 'notif-new-leads',
+        type: 'lead',
+        title: `${newLeads.length} New Lead${newLeads.length === 1 ? '' : 's'}`,
+        subtitle: 'Awaiting initial contact',
+        count: newLeads.length,
+        path: '/leads',
+        statusFilter: 'New',
+      });
+    }
+    if (activeClientsWithPendingStages.length > 0) {
+      items.push({
+        id: 'notif-clients',
+        type: 'client',
+        title: `${activeClientsWithPendingStages.length} Active Client Project${
+          activeClientsWithPendingStages.length === 1 ? '' : 's'
+        }`,
+        subtitle: 'Delivery stages in progress',
+        count: activeClientsWithPendingStages.length,
+        path: '/clients',
+      });
+    }
+
+    const totalAlertCount =
+      myPendingTasks.length +
+      overdueFollowUps.length +
+      dueTodayFollowUps.length;
+
+    const navBadges = {
+      leads: newLeads.length,
+      clients: activeClientsWithPendingStages.length,
+      tasks: myPendingTasks.length,
+      followups: overdueFollowUps.length + dueTodayFollowUps.length,
+    };
+
+    return { items, totalAlertCount, navBadges };
+  }, [user, tasksList, leads]);
+
+  const handleSelectNotification = useCallback(
+    (item) => {
+      if (item.statusFilter) {
+        setStatusFilter(item.statusFilter);
+        setSourceFilter('All');
+        setSearchQuery('');
+        setCurrentPage(1);
+      }
+      if (item.path) {
+        navigate(item.path);
+      }
+    },
+    [navigate]
+  );
 
   const filteredAndSortedLeads = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -330,17 +468,31 @@ function App() {
           {visiblePages.map((item) => {
             const Icon = item.icon;
             const isActive = item.id === activePageId;
+            const badgeCount = notificationSummary.navBadges[item.id] || 0;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => navigate(item.path)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                   isActive ? theme.activeNav : theme.inactiveNav
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </span>
+                {badgeCount > 0 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      item.id === 'followups' || item.id === 'tasks'
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-white/15 text-white'
+                    }`}
+                  >
+                    {badgeCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -397,17 +549,31 @@ function App() {
               {visiblePages.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.id === activePageId;
+                const badgeCount = notificationSummary.navBadges[item.id] || 0;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => navigate(item.path)}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                       isActive ? theme.activeNav : theme.inactiveNav
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                    {badgeCount > 0 && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          item.id === 'followups' || item.id === 'tasks'
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-white/15 text-white'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -456,9 +622,18 @@ function App() {
             </div>
 
             <div className="flex items-center gap-2.5">
+              <NotificationBell
+                notifications={notificationSummary.items}
+                totalCount={notificationSummary.totalAlertCount}
+                onSelectNotification={handleSelectNotification}
+              />
+
               <button
                 type="button"
-                onClick={refreshLeads}
+                onClick={() => {
+                  refreshLeads();
+                  refreshTasks();
+                }}
                 disabled={loading}
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -604,7 +779,11 @@ function App() {
               )}
 
               {activePageId === 'tasks' && (
-                <TasksPage user={user} leads={leads} />
+                <TasksPage
+                  user={user}
+                  leads={leads}
+                  onTasksChanged={setTasksList}
+                />
               )}
 
               {activePageId === 'followups' && (

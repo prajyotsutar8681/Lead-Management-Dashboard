@@ -4,13 +4,18 @@ const User = require('../models/User');
 const { normalizeRole } = require('../middleware/authMiddleware');
 
 /**
- * @desc    Get tasks (all tasks for Owner/Manager, assigned tasks for Employee)
+ * @desc    Get tasks (all tasks for Owner; assignedTo or assignedBy for Employee/Manager)
  * @route   GET /api/tasks
  */
 const getTasks = async (req, res, next) => {
   try {
     const role = normalizeRole(req.user?.role);
-    const filter = role === 'Owner' ? {} : { assignedTo: req.user._id };
+    const filter =
+      role === 'Owner'
+        ? {}
+        : {
+            $or: [{ assignedTo: req.user._id }, { assignedBy: req.user._id }],
+          };
 
     const tasks = await Task.find(filter)
       .populate('assignedTo', 'name email employeeId designation department role')
@@ -156,7 +161,7 @@ const submitTaskProgress = async (req, res, next) => {
 };
 
 /**
- * @desc    Delete a task (Owner only)
+ * @desc    Delete a task (Owner or task creator)
  * @route   DELETE /api/tasks/:id
  */
 const deleteTask = async (req, res, next) => {
@@ -165,10 +170,20 @@ const deleteTask = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid task ID' });
     }
 
-    const deleted = await Task.findByIdAndDelete(req.params.id);
-    if (!deleted) {
+    const task = await Task.findById(req.params.id);
+    if (!task) {
       return res.status(404).json({ message: 'Task not found' });
     }
+
+    const role = normalizeRole(req.user?.role);
+    const isCreator = String(task.assignedBy) === String(req.user._id);
+    if (role !== 'Owner' && !isCreator) {
+      return res.status(403).json({
+        message: 'Only Admin or the task creator can delete this task',
+      });
+    }
+
+    await Task.findByIdAndDelete(req.params.id);
 
     res.status(200).json({ message: 'Task deleted', id: req.params.id });
   } catch (error) {

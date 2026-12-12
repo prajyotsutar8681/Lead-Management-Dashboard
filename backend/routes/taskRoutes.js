@@ -12,13 +12,10 @@ const router = express.Router();
 
 router.use(protect);
 
-router.get('/employees', authorizeRoles('Owner'), getAssignableEmployees);
-router
-  .route('/')
-  .get(getTasks)
-  .post(authorizeRoles('Owner'), createTask);
+router.get('/employees', getAssignableEmployees);
+router.route('/').get(getTasks).post(createTask);
 
 router.put('/:id/progress', submitTaskProgress);
-router.delete('/:id', authorizeRoles('Owner'), deleteTask);
+router.delete('/:id', deleteTask);
 
 module.exports = router;
