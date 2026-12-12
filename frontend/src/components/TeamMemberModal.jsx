@@ -16,8 +16,6 @@ const DEPARTMENT_OPTIONS = [
   'Management',
 ];
 
-const ROLE_OPTIONS = ['Employee', 'Manager', 'Owner'];
-
 const PAGE_GROUPS = [
   {
     group: 'CORE WORKSPACE',
@@ -87,7 +85,6 @@ function buildInitialState(member, masterTemplates) {
 function TeamMemberModal({
   member,
   masterTemplates = [],
-  canChangeRole = false,
   onClose,
   onSaved,
 }) {

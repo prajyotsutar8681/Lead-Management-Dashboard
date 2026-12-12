@@ -16,30 +16,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
-const DEMO_ACCOUNTS = [
-  {
-    label: 'Admin',
-    portal: 'Admin',
-    identifier: 'admin@stravedatech.com',
-    password: 'password123',
-    badgeClass: 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
-  },
-  {
-    label: 'Manager',
-    portal: 'Employee',
-    identifier: 'manager@stravedatech.com',
-    password: 'password123',
-    badgeClass: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100',
-  },
-  {
-    label: 'Employee',
-    portal: 'Employee',
-    identifier: 'employee@stravedatech.com',
-    password: 'password123',
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
-  },
-];
-
 function SignInPage() {
   const { login } = useAuth();
   const { theme } = useTheme();
@@ -75,29 +51,6 @@ function SignInPage() {
         err.response?.data?.message ||
           err.message ||
           'Sign in failed. Please check your credentials.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQuickDemoSignIn = async (demo) => {
-    setPortalType(demo.portal);
-    setIdentifier(demo.identifier);
-    setPassword(demo.password);
-    setSubmitting(true);
-    setError('');
-    try {
-      await login({
-        identifier: demo.identifier,
-        password: demo.password,
-        portalType: demo.portal,
-      });
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          'Sign in failed. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -296,26 +249,7 @@ function SignInPage() {
               </button>
             </form>
 
-            <div className="mt-5 border-t border-slate-100 pt-4">
-              <p className="mb-2 text-center text-xs font-medium text-slate-500">
-                Quick Demo Sign-In (each tab keeps its own session)
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {DEMO_ACCOUNTS.map((demo) => (
-                  <button
-                    key={demo.label}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleQuickDemoSignIn(demo)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${demo.badgeClass}`}
-                  >
-                    {demo.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <p className="mt-4 text-center text-xs text-slate-400">
+            <p className="mt-5 text-center text-xs text-slate-400">
               Authorised personnel only. Accounts are managed internally by Admin.
             </p>
           </div>
