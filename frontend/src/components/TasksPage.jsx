@@ -55,7 +55,7 @@ const STATUS_BADGE = {
   Completed: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
 
-const STATUS_FILTERS = ['ALL', 'PENDING', 'IN PROGRESS', 'COMPLETED', 'OVERDUE'];
+const STATUS_FILTERS = ['ALL', 'PENDING', 'IN PROGRESS', 'OVERDUE'];
 
 function TaskDetailModal({
   task,
@@ -434,24 +434,31 @@ function TasksPage({
   const myTasks = useMemo(
     () =>
       tasks.filter(
-        (t) => String(t.assignedTo?._id || t.assignedTo) === currentUserId
+        (t) =>
+          String(t.assignedTo?._id || t.assignedTo) === currentUserId &&
+          t.status !== 'Completed'
       ),
     [tasks, currentUserId]
   );
 
   const assignedTasks = useMemo(() => {
-    if (isOwner) return tasks;
-    return tasks.filter(
-      (t) => String(t.assignedBy?._id || t.assignedBy) === currentUserId
-    );
+    const scoped = isOwner
+      ? tasks
+      : tasks.filter(
+          (t) => String(t.assignedBy?._id || t.assignedBy) === currentUserId
+        );
+    return scoped.filter((t) => t.status !== 'Completed');
   }, [tasks, isOwner, currentUserId]);
+
+  const completedTasks = useMemo(
+    () => tasks.filter((t) => t.status === 'Completed'),
+    [tasks]
+  );
 
   const filteredAssignedTasks = useMemo(() => {
     return assignedTasks.filter((t) => {
       if (statusFilter === 'PENDING' && t.status !== 'Pending') return false;
       if (statusFilter === 'IN PROGRESS' && t.status !== 'In Progress')
-        return false;
-      if (statusFilter === 'COMPLETED' && t.status !== 'Completed')
         return false;
       if (statusFilter === 'OVERDUE' && !isTaskOverdue(t)) return false;
 
@@ -581,23 +588,27 @@ function TasksPage({
   };
 
   const displayedList =
-    activeTab === 'mytasks' ? myTasks : filteredAssignedTasks;
+    activeTab === 'mytasks'
+      ? myTasks
+      : activeTab === 'completed'
+        ? completedTasks
+        : filteredAssignedTasks;
 
   return (
     <div className="space-y-5">
-      {/* My Tasks | Task Assigned Tabs + Side Refresh */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-2 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid flex-1 grid-cols-2 gap-1.5">
+      {/* My Tasks | Task Assigned | Task Completed Tabs + Side Refresh */}
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-2 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3">
           <button
             type="button"
             onClick={() => setActiveTab('mytasks')}
             className={`flex items-center gap-2.5 rounded-lg px-4 py-2.5 text-left transition ${
               activeTab === 'mytasks'
-                ? 'border-b-2 border-sky-600 bg-sky-50/70 text-slate-900'
+                ? 'border-b-2 border-indigo-600 bg-indigo-50/70 text-slate-900'
                 : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
             }`}
           >
-            <UserCheck className="h-4 w-4 shrink-0 text-sky-600" />
+            <UserCheck className="h-4 w-4 shrink-0 text-indigo-600" />
             <div>
               <p className="text-sm font-bold">My Tasks ({myTasks.length})</p>
               <p className="text-[11px] text-slate-500">
@@ -611,17 +622,37 @@ function TasksPage({
             onClick={() => setActiveTab('assigned')}
             className={`flex items-center gap-2.5 rounded-lg px-4 py-2.5 text-left transition ${
               activeTab === 'assigned'
-                ? 'border-b-2 border-sky-600 bg-sky-50/70 text-slate-900'
+                ? 'border-b-2 border-indigo-600 bg-indigo-50/70 text-slate-900'
                 : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
             }`}
           >
-            <UserPlus className="h-4 w-4 shrink-0 text-sky-600" />
+            <UserPlus className="h-4 w-4 shrink-0 text-indigo-600" />
             <div>
               <p className="text-sm font-bold">
                 Task Assigned ({assignedTasks.length})
               </p>
               <p className="text-[11px] text-slate-500">
                 Create and assign tasks
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('completed')}
+            className={`flex items-center gap-2.5 rounded-lg px-4 py-2.5 text-left transition ${
+              activeTab === 'completed'
+                ? 'border-b-2 border-emerald-600 bg-emerald-50/70 text-slate-900'
+                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <div>
+              <p className="text-sm font-bold">
+                Task Completed ({completedTasks.length})
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Completed task list
               </p>
             </div>
           </button>
@@ -726,8 +757,10 @@ function TasksPage({
                     className="px-4 py-12 text-center text-sm text-slate-500"
                   >
                     {activeTab === 'mytasks'
-                      ? 'No tasks have been assigned to you yet.'
-                      : 'No tasks match the current filter.'}
+                      ? 'No pending tasks assigned to you.'
+                      : activeTab === 'completed'
+                        ? 'No completed tasks yet.'
+                        : 'No active tasks match the current filter.'}
                   </td>
                 </tr>
               ) : (
