@@ -373,6 +373,22 @@ function ClientsPage({
                 clients.findIndex((c) => c._id === selectedClient._id)
               );
               const assignedEmp = getAssignedEmployee(selectedClient);
+              const currentUserId = String(
+                currentUser?.id || currentUser?._id || ''
+              );
+              const isAssignedToCurrentUser =
+                Boolean(
+                  selectedClient.assignedTo &&
+                    String(
+                      selectedClient.assignedTo._id || selectedClient.assignedTo
+                    ) === currentUserId
+                ) ||
+                tasksList.some(
+                  (t) =>
+                    String(t.clientLead?._id || t.clientLead) ===
+                      String(selectedClient._id) &&
+                    String(t.assignedTo?._id || t.assignedTo) === currentUserId
+                );
               const { total, completed, percentage, remainingTitles } =
                 getTaskProgress(selectedClient.tasks);
 
@@ -492,7 +508,8 @@ function ClientsPage({
                         const allowed = canToggleStage(
                           currentUser,
                           selectedClient.projectType || 'Website',
-                          task.title
+                          task.title,
+                          isAssignedToCurrentUser
                         );
                         return (
                           <button

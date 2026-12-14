@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BarChart3,
   CalendarClock,
+  CheckSquare,
   ClipboardList,
   Layers,
   LayoutDashboard,
@@ -31,6 +32,7 @@ import ClientsPage from './components/ClientsPage';
 import MasterPage from './components/MasterPage';
 import TeamManagementPage from './components/TeamManagementPage';
 import TasksPage from './components/TasksPage';
+import TaskManagementPage from './components/TaskManagementPage';
 import NotificationBell from './components/NotificationBell';
 import GlobalSearchBar from './components/GlobalSearchBar';
 import { useAuth } from './context/AuthContext';
@@ -48,6 +50,7 @@ const DASHBOARD_PAGES = [
   { id: 'leads', path: '/leads', label: 'Leads', icon: Users },
   { id: 'clients', path: '/clients', label: 'Clients', icon: UserCheck },
   { id: 'tasks', path: '/tasks', label: 'Tasks', icon: ClipboardList },
+  { id: 'task-management', path: '/task-management', label: 'Task Management', icon: CheckSquare },
   { id: 'followups', path: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
   { id: 'analytics', path: '/analytics', label: 'Analytics', icon: PieChart },
   { id: 'master', path: '/master', label: 'Project Stages', icon: Layers },
@@ -60,6 +63,7 @@ const PATH_TO_PAGE_ID = {
   '/leads': 'leads',
   '/clients': 'clients',
   '/tasks': 'tasks',
+  '/task-management': 'task-management',
   '/follow-ups': 'followups',
   '/analytics': 'analytics',
   '/master': 'master',
@@ -812,6 +816,16 @@ function App() {
                   leads={leads}
                   highlightedTaskId={highlightedTaskId}
                   onTasksChanged={setTasksList}
+                />
+              )}
+
+              {activePageId === 'task-management' && (
+                <TaskManagementPage
+                  user={user}
+                  leads={leads}
+                  tasksList={tasksList}
+                  templates={masterTemplates}
+                  onLeadUpdated={handleLeadUpdated}
                 />
               )}
 
