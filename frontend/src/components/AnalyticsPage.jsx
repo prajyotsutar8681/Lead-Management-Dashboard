@@ -22,18 +22,7 @@ function AnalyticsPage({ leads = [], onSelectStatus }) {
   );
 
   return (
-    <div className="space-y-6">
-      <div
-        className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-8`}
-      >
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Pipeline Analytics
-        </h2>
-        <p className="mt-1 text-sm text-white/85">
-          Track conversion performance, qualified volume, and top lead sources.
-        </p>
-      </div>
-
+    <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">

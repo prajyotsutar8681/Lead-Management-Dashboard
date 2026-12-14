@@ -42,6 +42,7 @@ function FollowUpPanel({ leads = [], onLeadUpdated }) {
     try {
       const response = await axios.put(`${API_BASE_URL}/${leadId}`, {
         status: 'Contacted',
+        nextFollowUp: null,
       });
       if (onLeadUpdated && response.data) {
         onLeadUpdated(response.data);

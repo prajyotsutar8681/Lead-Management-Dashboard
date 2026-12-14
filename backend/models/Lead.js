@@ -41,6 +41,16 @@ const leadSchema = new mongoose.Schema(
       trim: true,
       default: 'Website',
     },
+    clientCode: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     notes: {
       type: String,
       default: '',

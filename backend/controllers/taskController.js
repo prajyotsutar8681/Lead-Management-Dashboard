@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Task = require('../models/Task');
 const User = require('../models/User');
+const Lead = require('../models/Lead');
 const { normalizeRole } = require('../middleware/authMiddleware');
 
 /**
@@ -80,6 +81,32 @@ const createTask = async (req, res, next) => {
         .json({ message: 'Given date and task deadline are required' });
     }
 
+    const parsedGiven = new Date(givenDate);
+    const parsedDeadline = new Date(deadline);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    parsedGiven.setHours(0, 0, 0, 0);
+    parsedDeadline.setHours(0, 0, 0, 0);
+
+    if (
+      Number.isNaN(parsedGiven.getTime()) ||
+      Number.isNaN(parsedDeadline.getTime())
+    ) {
+      return res.status(400).json({ message: 'Invalid date format' });
+    }
+
+    if (parsedDeadline < today) {
+      return res
+        .status(400)
+        .json({ message: 'Task deadline cannot be in the past' });
+    }
+
+    if (parsedDeadline < parsedGiven) {
+      return res.status(400).json({
+        message: 'Task deadline cannot be earlier than the given date',
+      });
+    }
+
     const task = await Task.create({
       title: String(title).trim(),
       projectName: String(projectName || '').trim(),
@@ -93,6 +120,10 @@ const createTask = async (req, res, next) => {
       deadline: new Date(deadline),
       adminNote: String(adminNote || '').trim(),
     });
+
+    if (clientLead && mongoose.Types.ObjectId.isValid(clientLead)) {
+      await Lead.findByIdAndUpdate(clientLead, { assignedTo: employee._id });
+    }
 
     const populated = await Task.findById(task._id)
       .populate('assignedTo', 'name email employeeId designation department role')

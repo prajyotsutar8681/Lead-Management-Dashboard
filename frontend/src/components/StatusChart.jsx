@@ -29,7 +29,7 @@ function StatusChart({ leads = [], onSelectStatus }) {
   return (
     <section
       aria-label="Lead status breakdown"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+      className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <div>

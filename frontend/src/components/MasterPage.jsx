@@ -2,7 +2,6 @@ import { useState } from 'react';
 import axios from 'axios';
 import {
   CheckCircle2,
-  Layers,
   Loader2,
   Pencil,
   Plus,
@@ -122,37 +121,23 @@ function MasterPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div
-        className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-7`}
-      >
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              <Layers className="h-3.5 w-3.5" />
-              <span>Stage Templates</span>
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              Project Stages — Delivery Workflows
-            </h2>
-            <p className="mt-1 text-sm text-white/85">
-              Define predefined progress stages for client projects (e.g.,
-              Website, Mobile Application). Newly converted clients automatically
-              receive these stages.
-            </p>
-          </div>
-          {canEdit && !isCreating && !editingId && (
-            <button
-              type="button"
-              onClick={startCreate}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-100"
-            >
-              <Plus className="h-4 w-4" />
-              <span>New Project Template</span>
-            </button>
-          )}
+    <div className="space-y-5">
+      {canEdit && !isCreating && !editingId && (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs sm:flex-row sm:items-center">
+          <p className="text-sm text-slate-600">
+            Define predefined progress stages for client projects (Website,
+            Mobile Application, or custom workflows).
+          </p>
+          <button
+            type="button"
+            onClick={startCreate}
+            className={`inline-flex shrink-0 items-center gap-2 self-start rounded-lg px-4 py-2 text-sm font-semibold transition sm:self-auto ${theme.primaryBtn}`}
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Project Template</span>
+          </button>
         </div>
-      </div>
+      )}
 
       {error && (
         <div

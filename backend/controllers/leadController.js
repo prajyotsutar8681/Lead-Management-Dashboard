@@ -50,6 +50,11 @@ const isValidObjectId = (id, res) => {
   return true;
 };
 
+const buildUniqueClientCode = async () => {
+  const count = await Lead.countDocuments({ status: 'Converted' });
+  return `CL-${101 + count}`;
+};
+
 const getLeads = async (req, res, next) => {
   try {
     const { search, status, source } = req.query;
@@ -73,7 +78,9 @@ const getLeads = async (req, res, next) => {
       ];
     }
 
-    const leads = await Lead.find(filter).sort({ createdAt: -1 });
+    const leads = await Lead.find(filter)
+      .populate('assignedTo', 'name email employeeId designation')
+      .sort({ createdAt: -1 });
     res.status(200).json(leads);
   } catch (error) {
     next(error);
@@ -85,7 +92,10 @@ const getLeadById = async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id, res)) return;
 
-    const lead = await Lead.findById(req.params.id);
+    const lead = await Lead.findById(req.params.id).populate(
+      'assignedTo',
+      'name email employeeId designation'
+    );
     if (!lead) {
       return res.status(404).json({ message: 'Lead not found' });
     }
@@ -117,12 +127,20 @@ const createLead = async (req, res, next) => {
     const projectType = payload.projectType || 'Website';
     const hasTasks = Array.isArray(payload.tasks) && payload.tasks.length > 0;
 
+    if (status === 'Converted' && !payload.clientCode) {
+      payload.clientCode = await buildUniqueClientCode();
+    }
+
     if (status === 'Converted' && projectType !== 'None' && !hasTasks) {
       payload.tasks = await buildDefaultTasks(projectType);
     }
 
     const lead = await Lead.create(payload);
-    res.status(201).json(lead);
+    const populatedLead = await Lead.findById(lead._id).populate(
+      'assignedTo',
+      'name email employeeId designation'
+    );
+    res.status(201).json(populatedLead);
   } catch (error) {
     next(error);
   }
@@ -149,6 +167,10 @@ const updateLead = async (req, res, next) => {
       ? updatePayload.tasks
       : existingLead.tasks || [];
 
+    if (nextStatus === 'Converted' && !existingLead.clientCode && !updatePayload.clientCode) {
+      updatePayload.clientCode = await buildUniqueClientCode();
+    }
+
     if (
       nextStatus === 'Converted' &&
       nextProjectType !== 'None' &&
@@ -164,7 +186,7 @@ const updateLead = async (req, res, next) => {
         new: true,
         runValidators: true,
       }
-    );
+    ).populate('assignedTo', 'name email employeeId designation');
 
     res.status(200).json(updatedLead);
   } catch (error) {

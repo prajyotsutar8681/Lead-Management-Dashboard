@@ -117,7 +117,7 @@ function StatsCards({ leads = [], onSelectStatus }) {
                 type="button"
                 onClick={() => onSelectStatus?.(filterStatus)}
                 title={`View ${label.toLowerCase()}`}
-                className={`cursor-pointer rounded-xl border p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${desktopSpanClass} ${
+                className={`cursor-pointer rounded-2xl border p-4.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardBg} ${desktopSpanClass} ${
                   index === 6 ? 'sm:col-span-2 lg:col-span-4' : ''
                 }`}
               >
@@ -132,7 +132,7 @@ function StatsCards({ leads = [], onSelectStatus }) {
                   </span>
                 </div>
                 <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <p className={`text-3xl font-bold tracking-tight ${valueColor}`}>
+                  <p className={`text-3xl font-extrabold tracking-tight tabular-nums ${valueColor}`}>
                     {count}
                   </p>
                   {key === 'successfulClients' && (

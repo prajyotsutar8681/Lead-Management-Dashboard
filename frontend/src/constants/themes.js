@@ -143,45 +143,45 @@ export const COLOR_TEMPLATES = {
   },
   midnight: {
     id: 'midnight',
-    name: 'Midnight Cobalt',
-    description: 'High-contrast slate and electric cyan accents for modern teams.',
-    swatch: 'from-slate-800 via-sky-700 to-cyan-500',
-    dotColor: 'bg-sky-600',
+    name: 'Cobalt Indigo',
+    description: 'Clean executive indigo and sky-blue SaaS workspace.',
+    swatch: 'from-indigo-600 via-blue-600 to-sky-500',
+    dotColor: 'bg-indigo-600',
     primaryBtn:
-      'bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-500/20',
-    accentText: 'text-sky-600',
-    accentLink: 'text-sky-600 hover:text-sky-700',
+      'bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white shadow-sm shadow-indigo-500/25',
+    accentText: 'text-indigo-600',
+    accentLink: 'text-indigo-600 hover:text-indigo-700',
     inputFocus:
-      'focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20',
-    sidebarBg: 'bg-zinc-950 text-zinc-100',
-    sidebarBorder: 'border-zinc-800',
+      'focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20',
+    sidebarBg: 'bg-[#0b1120] text-slate-100',
+    sidebarBorder: 'border-slate-800/80',
     activeNav:
-      'bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-sm',
-    inactiveNav: 'text-zinc-400 hover:bg-zinc-900 hover:text-white',
-    heroGradient: 'from-slate-900 via-sky-800 to-cyan-600',
+      'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-md shadow-indigo-950/30',
+    inactiveNav: 'text-slate-400 hover:bg-white/5 hover:text-white',
+    heroGradient: 'from-slate-900 via-indigo-900 to-sky-700',
     pageBackgrounds: {
       login:
-        'bg-gradient-to-br from-zinc-950 via-slate-900 to-sky-950',
+        'bg-gradient-to-br from-[#070b14] via-slate-950 to-indigo-950',
       register:
-        'bg-gradient-to-br from-slate-950 via-cyan-950 to-zinc-900',
+        'bg-gradient-to-br from-[#070b14] via-indigo-950 to-sky-950',
       overview:
-        'bg-gradient-to-br from-slate-100 via-sky-50/60 to-cyan-50/70',
+        'bg-gradient-to-br from-slate-50 via-indigo-50/40 to-sky-50/50',
       leads:
-        'bg-gradient-to-br from-zinc-100/80 via-slate-50 to-sky-100/50',
+        'bg-gradient-to-br from-slate-50 via-blue-50/35 to-indigo-50/45',
       clients:
-        'bg-gradient-to-br from-emerald-50/60 via-slate-50 to-cyan-50/70',
+        'bg-gradient-to-br from-slate-50 via-emerald-50/30 to-sky-50/45',
       tasks:
-        'bg-gradient-to-br from-sky-50/70 via-slate-50 to-indigo-50/60',
+        'bg-gradient-to-br from-slate-50 via-sky-50/40 to-indigo-50/40',
       followups:
-        'bg-gradient-to-br from-sky-50/80 via-slate-100/70 to-indigo-50/60',
+        'bg-gradient-to-br from-slate-50 via-amber-50/30 to-indigo-50/40',
       analytics:
-        'bg-gradient-to-br from-slate-100 via-cyan-50/60 to-blue-100/50',
+        'bg-gradient-to-br from-slate-50 via-violet-50/35 to-sky-50/45',
       master:
-        'bg-gradient-to-br from-indigo-50/60 via-slate-50 to-sky-100/50',
+        'bg-gradient-to-br from-slate-50 via-indigo-50/40 to-cyan-50/40',
       team:
-        'bg-gradient-to-br from-stone-100/70 via-slate-50 to-sky-50/60',
+        'bg-gradient-to-br from-slate-50 via-slate-100/60 to-indigo-50/40',
       themes:
-        'bg-gradient-to-br from-zinc-100 via-sky-50/70 to-cyan-100/50',
+        'bg-gradient-to-br from-slate-50 via-sky-50/40 to-indigo-50/40',
     },
   },
 };

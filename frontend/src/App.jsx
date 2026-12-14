@@ -32,6 +32,7 @@ import MasterPage from './components/MasterPage';
 import TeamManagementPage from './components/TeamManagementPage';
 import TasksPage from './components/TasksPage';
 import NotificationBell from './components/NotificationBell';
+import GlobalSearchBar from './components/GlobalSearchBar';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import { API_BASE_URL } from './config/api';
@@ -83,6 +84,7 @@ function App() {
   const [tasksList, setTasksList] = useState([]);
   const [masterTemplates, setMasterTemplates] = useState([]);
   const [highlightedClientId, setHighlightedClientId] = useState(null);
+  const [highlightedTaskId, setHighlightedTaskId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -383,6 +385,33 @@ function App() {
     [navigate]
   );
 
+  const handleGlobalSearchSelect = useCallback(
+    (item) => {
+      if (item.targetType === 'client') {
+        setHighlightedClientId(item.targetId);
+        navigate('/clients');
+        return;
+      }
+      if (item.targetType === 'task') {
+        setHighlightedTaskId(item.targetId);
+        navigate('/tasks');
+        return;
+      }
+      if (item.targetType === 'lead') {
+        setStatusFilter('All');
+        setSourceFilter('All');
+        setSearchQuery(item.searchValue || item.title || '');
+        setCurrentPage(1);
+        navigate('/leads');
+        return;
+      }
+      if (item.path) {
+        navigate(item.path);
+      }
+    },
+    [navigate]
+  );
+
   const filteredAndSortedLeads = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -457,7 +486,6 @@ function App() {
           </div>
           <div>
             <p className="text-base font-bold tracking-tight">Straveda Leads</p>
-            <p className="text-xs opacity-65">{theme.name}</p>
           </div>
         </div>
 
@@ -502,7 +530,7 @@ function App() {
           <div className="mb-3 rounded-xl bg-white/5 px-3.5 py-2.5">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs opacity-75">
-              {permissions.role} &middot; {permissions.summary}
+              {permissions.role === 'Owner' ? 'Admin' : permissions.role}
             </p>
           </div>
           <button
@@ -527,7 +555,16 @@ function App() {
             className={`relative z-10 flex h-full w-72 flex-col overflow-hidden ${theme.sidebarBg}`}
           >
             <div className="flex shrink-0 items-center justify-between px-5 py-4">
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-1 items-center justify-center px-2">
+              <GlobalSearchBar
+                user={user}
+                leads={leads}
+                tasksList={tasksList}
+                onSelectResult={handleGlobalSearchSelect}
+              />
+            </div>
+
+            <div className="flex items-center gap-2.5">
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${theme.swatch} text-white`}
                 >
@@ -616,9 +653,18 @@ function App() {
                   {activePageMeta.label}
                 </h1>
                 <p className="hidden text-xs text-slate-500 sm:block">
-                  Lead Management System &middot; {theme.name}
+                  Lead Management System
                 </p>
               </div>
+            </div>
+
+            <div className="flex flex-1 items-center justify-center px-2">
+              <GlobalSearchBar
+                user={user}
+                leads={leads}
+                tasksList={tasksList}
+                onSelectResult={handleGlobalSearchSelect}
+              />
             </div>
 
             <div className="flex items-center gap-2.5">
@@ -677,40 +723,33 @@ function App() {
           ) : (
             <>
               {activePageId === 'overview' && (
-                <div className="space-y-6">
-                  <div
-                    className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-8`}
-                  >
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                      <div>
-                        <p className="text-xs font-semibold tracking-wider text-white/80 uppercase">
-                          Welcome back, {user.name}
-                        </p>
-                        <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                          Pipeline Overview
-                        </h2>
-                        <p className="mt-1 text-sm text-white/85">
-                          You have {leads.length} total leads across your active
-                          sales funnel.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => navigate('/leads')}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-100"
-                        >
-                          <span>Manage Leads</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigate('/follow-ups')}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
-                        >
-                          <span>Follow-Ups</span>
-                        </button>
-                      </div>
+                <div className="space-y-5">
+                  <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Welcome back, {user.name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        You have {leads.length} total leads across your active
+                        sales funnel.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/leads')}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${theme.primaryBtn}`}
+                      >
+                        <span>Manage Leads</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/follow-ups')}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <span>Follow-Ups</span>
+                      </button>
                     </div>
                   </div>
 
@@ -730,19 +769,7 @@ function App() {
               )}
 
               {activePageId === 'leads' && (
-                <div className="space-y-6">
-                  <div
-                    className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-7`}
-                  >
-                    <h2 className="text-2xl font-bold tracking-tight">
-                      Leads Directory
-                    </h2>
-                    <p className="mt-1 text-sm text-white/85">
-                      Search, filter, create, edit, and update every prospect in
-                      your pipeline.
-                    </p>
-                  </div>
-
+                <div className="space-y-5">
                   <LeadControls
                     searchQuery={searchQuery}
                     onSearchChange={handleSearchChange}
@@ -770,6 +797,7 @@ function App() {
               {activePageId === 'clients' && (
                 <ClientsPage
                   leads={leads}
+                  tasksList={tasksList}
                   templates={masterTemplates}
                   currentUser={user}
                   highlightedClientId={highlightedClientId}
@@ -782,24 +810,13 @@ function App() {
                 <TasksPage
                   user={user}
                   leads={leads}
+                  highlightedTaskId={highlightedTaskId}
                   onTasksChanged={setTasksList}
                 />
               )}
 
               {activePageId === 'followups' && (
-                <div className="space-y-6">
-                  <div
-                    className={`rounded-2xl bg-gradient-to-r ${theme.heroGradient} p-6 text-white shadow-sm sm:p-7`}
-                  >
-                    <h2 className="text-2xl font-bold tracking-tight">
-                      Follow-Up Center
-                    </h2>
-                    <p className="mt-1 text-sm text-white/85">
-                      Stay on top of overdue outreach and leads scheduled for
-                      today.
-                    </p>
-                  </div>
-
+                <div className="space-y-5">
                   <FollowUpPanel leads={leads} onLeadUpdated={handleLeadUpdated} />
                 </div>
               )}

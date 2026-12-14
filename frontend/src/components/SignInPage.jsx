@@ -111,7 +111,7 @@ function SignInPage() {
 
         {/* Right sign in card */}
         <section className="lg:col-span-6 lg:pl-8">
-          <div className="mx-auto w-full max-w-md rounded-2xl border border-white/20 bg-white p-7 text-slate-900 shadow-2xl sm:p-8">
+          <div className="mx-auto w-full max-w-md rounded-2xl border border-white/15 bg-white/95 p-7 text-slate-900 shadow-2xl shadow-indigo-950/50 backdrop-blur-md sm:p-8">
             <div className="mb-5">
               <h2 className="text-2xl font-bold text-slate-900">Sign In</h2>
               <p className="mt-1 text-sm text-slate-500">
@@ -123,7 +123,7 @@ function SignInPage() {
             <div
               role="tablist"
               aria-label="Login portal"
-              className="mb-5 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-1"
+              className="mb-5 grid grid-cols-2 rounded-xl border border-slate-200/80 bg-slate-100/90 p-1"
             >
               <button
                 type="button"
@@ -257,7 +257,7 @@ function SignInPage() {
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-6xl text-center text-xs text-white/60 sm:text-left">
-        Lead Management System &middot; Active Theme: {theme.name}
+        Lead Management System
       </footer>
     </div>
   );

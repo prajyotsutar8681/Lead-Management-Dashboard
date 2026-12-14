@@ -8,14 +8,7 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import {
-  formatFollowUpDate,
-  isDueToday,
-  isOverdue,
-} from '../utils/dateUtils';
 import { API_BASE_URL as API_ROOT } from '../config/api';
-import { getTaskProgress } from '../utils/websiteTasks';
-import WebsiteChecklistModal from './WebsiteChecklistModal';
 
 const API_BASE_URL = `${API_ROOT}/api/leads`;
 const STATUS_OPTIONS = ['New', 'Contacted', 'Qualified', 'Converted', 'Lost'];
@@ -28,30 +21,6 @@ const STATUS_SELECT_STYLES = {
   Converted: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   Lost: 'border-rose-200 bg-rose-50 text-rose-700',
 };
-
-function FollowUpBadge({ nextFollowUp, status }) {
-  if (!nextFollowUp) {
-    return <span className="text-sm text-slate-400">—</span>;
-  }
-
-  const overdue = isOverdue(nextFollowUp, status);
-  const dueToday = isDueToday(nextFollowUp, status);
-
-  let badgeClass = 'border-slate-200 bg-slate-100 text-slate-700';
-  if (overdue) {
-    badgeClass = 'border-rose-200 bg-rose-50 text-rose-700';
-  } else if (dueToday) {
-    badgeClass = 'border-amber-200 bg-amber-50 text-amber-700';
-  }
-
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeClass}`}
-    >
-      {formatFollowUpDate(nextFollowUp)}
-    </span>
-  );
-}
 
 function LeadsTable({
   leads = [],
@@ -66,7 +35,6 @@ function LeadsTable({
   const [updatingId, setUpdatingId] = useState(null);
   const [convertingId, setConvertingId] = useState(null);
   const [statusError, setStatusError] = useState(null);
-  const [checklistLead, setChecklistLead] = useState(null);
 
   const totalPages = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
@@ -123,7 +91,7 @@ function LeadsTable({
   return (
     <section
       aria-label="Leads directory"
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+      className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
     >
       {statusError && (
         <div
@@ -136,16 +104,12 @@ function LeadsTable({
 
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-          <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+          <thead className="bg-slate-50/90 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
             <tr>
               <th scope="col" className="px-4 py-3.5">Name</th>
               <th scope="col" className="px-4 py-3.5">Company</th>
-              <th scope="col" className="px-4 py-3.5">Email</th>
-              <th scope="col" className="px-4 py-3.5">Phone</th>
               <th scope="col" className="px-4 py-3.5">Source</th>
               <th scope="col" className="px-4 py-3.5">Status</th>
-              <th scope="col" className="px-4 py-3.5">Progress</th>
-              <th scope="col" className="px-4 py-3.5">Next Follow-up</th>
               <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
@@ -153,7 +117,7 @@ function LeadsTable({
             {paginatedLeads.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={5}
                   className="px-4 py-12 text-center text-sm text-slate-500"
                 >
                   No leads match your current search or filter criteria.
@@ -168,19 +132,13 @@ function LeadsTable({
                 return (
                   <tr
                     key={lead._id}
-                    className="transition-colors hover:bg-slate-50/75"
+                    className="transition-colors hover:bg-indigo-50/35"
                   >
                     <td className="px-4 py-3.5 font-medium whitespace-nowrap text-slate-900">
                       {lead.fullName}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-slate-600">
                       {lead.company || '—'}
-                    </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-slate-600">
-                      {lead.email}
-                    </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-slate-600">
-                      {lead.phone || '—'}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-slate-600">
                       <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
@@ -203,52 +161,6 @@ function LeadsTable({
                           </option>
                         ))}
                       </select>
-                    </td>
-                    <td className="px-4 py-3.5 min-w-[210px]">
-                      {Array.isArray(lead.tasks) && lead.tasks.length > 0 ? (
-                        (() => {
-                          const { total, completed, percentage, remainingTitles } =
-                            getTaskProgress(lead.tasks);
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => setChecklistLead(lead)}
-                              title="Click to update Delivery Checklist"
-                              className="w-full cursor-pointer rounded-lg border border-slate-200/80 bg-slate-50/70 p-2 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
-                            >
-                              <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                                <span className="text-slate-700">
-                                  {completed}/{total} ({percentage}% done)
-                                </span>
-                                <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                                  {lead.projectType === 'Mobile Application'
-                                    ? 'Mobile App'
-                                    : 'Website'}
-                                </span>
-                              </div>
-                              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                                <div
-                                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                                  style={{ width: `${percentage}%` }}
-                                />
-                              </div>
-                              <p className="mt-1 truncate text-[11px] text-slate-500">
-                                {remainingTitles.length === 0
-                                  ? 'All 5 steps completed'
-                                  : `Left: ${remainingTitles.join(', ')}`}
-                              </p>
-                            </button>
-                          );
-                        })()
-                      ) : (
-                        <span className="text-xs text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <FollowUpBadge
-                        nextFollowUp={lead.nextFollowUp}
-                        status={lead.status}
-                      />
                     </td>
                     <td className="px-4 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
@@ -365,13 +277,6 @@ function LeadsTable({
             </button>
           </nav>
         </div>
-      )}
-      {checklistLead && (
-        <WebsiteChecklistModal
-          lead={checklistLead}
-          onClose={() => setChecklistLead(null)}
-          onLeadUpdated={onLeadUpdated}
-        />
       )}
     </section>
   );
